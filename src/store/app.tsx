@@ -518,18 +518,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let orderId = `JF${Date.now().toString().slice(-8)}`;
 
     // Map cart items to backend RPC format
-    const backendCartItems = cart.map((i) => ({
-      productId: i.productId,
-      quantity: i.totalQty,
-      size: i.sizes?.[0]?.size || "M",
-      printType: i.printType,
-      addOns: i.printCategories || [],
-      names: i.rows?.filter((r) => r.name).map((r) => r.name) || [],
-      numbers: i.rows?.filter((r) => r.number).map((r) => r.number) || [],
-      note: i.note || "",
-      logoFileUrl: i.logo || undefined,
-      rosterFileName: i.rosterName || undefined,
-    }));
+    // const backendCartItems = cart.map((i) => ({
+    //   productId: i.productId,
+    //   quantity: i.totalQty,
+    //   size: i.sizes?.[0]?.size || "M",
+    //   printType: i.printType,
+    //   addOns: i.printCategories || [],
+    //   names: i.rows?.filter((r) => r.name).map((r) => r.name) || [],
+    //   numbers: i.rows?.filter((r) => r.number).map((r) => r.number) || [],
+    //   note: i.note || "",
+    //   logoFileUrl: i.logo || undefined,
+    //   rosterFileName: i.rosterName || undefined,
+    // }));
+
+        // Map cart items to backend RPC format (keep totalQty for MOQ/discounts;
+    // send sizeBreakdown so admin sees size × qty × name)
+    const backendCartItems = cart.map((i) => {
+      const sizeBreakdown = (i.sizes || []).map(({ size, qty }) => {
+        const sizeRows = (i.rows || []).filter((r) => r.size === size);
+        return {
+          size,
+          qty,
+          names: sizeRows.filter((r) => r.name).map((r) => r.name),
+          numbers: sizeRows.filter((r) => r.number).map((r) => r.number),
+        };
+      });
+
+            return {
+        productId: i.productId,
+        quantity: i.totalQty,
+        size:
+          sizeBreakdown.length > 1
+            ? "Mixed"
+            : (sizeBreakdown[0]?.size ?? i.sizes?.[0]?.size ?? "M"),
+        printType: i.printType,
+        addOns: i.printCategories || [],
+        names: i.rows?.filter((r) => r.name).map((r) => r.name) || [],
+        numbers: i.rows?.filter((r) => r.number).map((r) => r.number) || [],
+        note: i.note || "",
+        logoFileUrl: i.logo || undefined,
+        rosterFileName: i.rosterName || undefined,
+        sizeBreakdown,
+      };
+    });
 
     // Post to Admin Studio Backend
     try {
