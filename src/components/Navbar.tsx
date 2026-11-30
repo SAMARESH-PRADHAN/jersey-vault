@@ -318,8 +318,8 @@ const navLink = "whitespace-nowrap text-sm font-bold uppercase tracking-wide tex
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-background/85 backdrop-blur-xl">
       <div ref={wrap} className="shell mx-auto flex h-16 w-full max-w-[1800px] items-center justify-between gap-6 px-4 md:h-18 lg:px-6 xl:px-8">
-        <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Jersey Fit home">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-sm font-black text-primary-foreground">JF</span>
+                     <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Jersey Fit home">
+          <img src="/Logo.svg" alt="" className="h-18 w-auto object-contain" />
           <span className="display text-xl sm:text-2xl">
             Jersey<span className="text-gradient">Fit</span>
           </span>

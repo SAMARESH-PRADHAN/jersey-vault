@@ -7,7 +7,7 @@ export function Footer() {
     <footer className="mt-24 border-t border-border bg-surface/40">
       <div className="shell grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <span className="display text-2xl">Jersey<span className="text-gradient">Fit</span></span>
+                    <img src="/Logo.svg" alt="Jersey Fit" className="h-60 w-auto object-contain" />
           <p className="mt-3 text-sm text-muted-foreground">
             Custom sports jerseys printed in-house. Squad kits, club kits and one-off pieces — made in India, shipped everywhere.
           </p>
