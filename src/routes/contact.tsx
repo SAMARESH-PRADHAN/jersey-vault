@@ -27,21 +27,60 @@ function Contact() {
   const [sending, setSending] = useState(false);
 
   const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const err: Errs = {};
-    if (form.name.trim().length < 3) err.name = "Please enter your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(form.email)) err.email = "Enter a valid email address.";
-    if (form.message.trim().length < 10) err.message = "Tell us a bit more (10+ characters).";
-    setErrors(err);
-    if (Object.keys(err).length) return;
-    setSending(true);
-    // SWAP POINT: POST /api/contact
-    setTimeout(() => {
-      setSending(false);
-      setForm({ name: "", email: "", message: "" });
-      toast.success("Message sent! We reply within one working day.");
-    }, 700);
-  };
+  e.preventDefault();
+
+  const err: Errs = {};
+
+  if (form.name.trim().length < 3) {
+    err.name = "Please enter your name.";
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(form.email)) {
+    err.email = "Enter a valid email address.";
+  }
+
+  if (form.message.trim().length < 10) {
+    err.message = "Tell us a bit more (10+ characters).";
+  }
+
+  setErrors(err);
+
+  if (Object.keys(err).length) return;
+
+  setSending(true);
+
+  const whatsappNumber = "919876543210";
+
+  const whatsappMessage = `
+Hello Jersey Fit Team,
+
+I would like to make an enquiry.
+
+Name: ${form.name}
+
+Email: ${form.email}
+
+Message:
+${form.message}
+
+Thank you.
+  `.trim();
+
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+    whatsappMessage
+  )}`;
+
+  window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+
+  setSending(false);
+  setForm({
+    name: "",
+    email: "",
+    message: "",
+  });
+
+  toast.success("Opening WhatsApp...");
+};
 
   return (
     <div>
@@ -85,16 +124,27 @@ function Contact() {
               </div>
             ))}
           </Card>
-          <a href="https://wa.me/919876543210?text=Hi%20Jersey%20Fit%20Team%2C%20I%20would%20like%20to%20request%20a%20quote%20for%20team%20jerseys." target="_blank" rel="noreferrer" className="panel order-first flex min-h-20 items-center gap-4 border-lime/50 bg-lime/10 p-5 lg:order-none lg:border-border lg:bg-transparent transition-transform hover:-translate-y-1" aria-label="Request a team jersey quote through WhatsApp">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-lime"><MessageCircle className="h-6 w-6 text-lime-foreground" /></span>
+<a
+  href="https://wa.me/919876543210?text=Hi%20Jersey%20Fit%20Team%2C%20I%20would%20like%20to%20request%20a%20quote%20for%20custom%20team%20jerseys."
+  target="_blank"
+  rel="noreferrer"
+  className="panel order-first flex min-h-20 items-center gap-4 border-lime/50 bg-lime/10 p-5 lg:order-none lg:border-border lg:bg-transparent transition-transform hover:-translate-y-1"
+  aria-label="Request a team jersey quote through WhatsApp"
+>            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-lime"><MessageCircle className="h-6 w-6 text-lime-foreground" /></span>
             <span className="min-w-0"><strong className="block text-sm uppercase">Request a quote through WhatsApp</strong><span className="mt-1 block text-xs text-muted-foreground">Start a chat with the Jersey Fit team.</span></span>
           </a>
-          <div className="panel grid h-56 place-items-center bg-surface-2 text-center text-sm text-muted-foreground">
-            <div>
-              <MapPin className="mx-auto mb-2 h-6 w-6 text-lime" />
-              Map placeholder — Tirupur, Tamil Nadu
-            </div>
-          </div>
+         <div className="panel overflow-hidden h-56">
+  <iframe
+    title="Jersey Fit Factory Location"
+    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3565.473318973187!2d85.84632367502438!3d20.348868981136143!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a19098ecb4cc93d%3A0xb656dd877d295f01!2sArrheniux%20Enterprises!5e1!3m2!1sen!2sin!4v1796061692500!5m2!1sen!2sin"
+    width="100%"
+    height="100%"
+    style={{ border: 0 }}
+    allowFullScreen
+    loading="lazy"
+    referrerPolicy="strict-origin-when-cross-origin"
+  />
+</div>
         </div>
       </div>
     </div>

@@ -98,22 +98,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [authRedirect, setAuthRedirect] = useState<string | null>(null);
 
   const loadReviews = useCallback(async () => {
-  try {
-    const server = await callBackendApi("storefront.listProductReviews");
-    if (Array.isArray(server)) {
-      const mapped: Review[] = server.map((sr: any) => ({
-        id: sr.id || uid("rev"),
-        productId: sr.productId,
-        user: sr.customerName || sr.user || "Customer",
-        rating: Number(sr.rating) || 5,
-        text: sr.reviewText || sr.comment || sr.text || "",
-        date: sr.createdAt || sr.date || new Date().toISOString(),
-      }));
-      setReviews(mapped);
-      write(KEYS.reviews, mapped);
+    try {
+      const server = await callBackendApi("storefront.listProductReviews");
+      if (Array.isArray(server)) {
+        const mapped: Review[] = server.map((sr: any) => ({
+          id: sr.id || uid("rev"),
+          productId: sr.productId,
+          user: sr.customerName || sr.user || "Customer",
+          rating: Number(sr.rating) || 5,
+          text: sr.reviewText || sr.comment || sr.text || "",
+          date: sr.createdAt || sr.date || new Date().toISOString(),
+        }));
+        setReviews(mapped);
+        write(KEYS.reviews, mapped);
+      }
+    } catch {
+      /* keep cached reviews */
     }
-  } catch { /* keep cached reviews */ }
-}, []);
+  }, []);
   // Hydrate from localStorage first, then sync with backend
   useEffect(() => {
     const cachedUser = read<User | null>(KEYS.session, null);
@@ -159,7 +161,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     //   .catch(() => {
     //     // Fallback to local
     //   });
-        // Reviews: only from local cache or backend — never seed demo reviews
+    // Reviews: only from local cache or backend — never seed demo reviews
     const stored = read<Review[]>(KEYS.reviews, []);
     setReviews(stored);
     setReady(true);
@@ -197,29 +199,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setOrders((localOrders) => {
           const mappedServer: Order[] = serverOrders.map((so: any) => {
             const matchedLocal = localOrders.find((lo) => lo.id === so.id);
-            // const items: CartItem[] = (so.items || []).map((si: any) => ({
-            //   id: si.id,
-            //   productId: si.productId,
-            //   name: si.productName,
-            //   code: si.productCode || "JF",
-            //   image: si.logoFileUrl || "/assets/jersey-1.jpg",
-            //   unitPrice: si.unitPrice,
-            //   printType: si.printType || "Sublimation Print",
-            //   printCategories: si.addOns || [],
-            //   sizes: [{ size: si.size, qty: si.quantity }],
-            //   rows: (si.names || []).map((name: string, idx: number) => ({
-            //     key: `r-${idx}`,
-            //     size: si.size,
-            //     name,
-            //     number: si.numbers?.[idx] || "",
-            //   })),
-            //   note: si.note || "",
-            //   totalQty: si.quantity,
-            //   lineTotal: si.unitPrice * si.quantity,
-            // }));
-            const items: CartItem[] = (so.items || []).map((si: any) => {
+            
+            // const items: CartItem[] = (so.items || []).map((si: any) => {
+            //   const li = matchedLocal?.items.find((x) => x.productId === si.productId);
+            //   const unit = Number(si.unitPrice) || 0;
+            //   return {
+            //     id: si.id,
+            //     productId: si.productId,
+            //     name: si.productName,
+            //     code: li?.code || "JF",
+            //     image: si.image || li?.image || fallbackImg,
+            //     unitPrice: unit,
+            //     printType: si.printType || "Sublimation Print",
+            //     printCategories: si.addOns || [],
+            //     sizes: [{ size: si.size, qty: si.quantity }],
+            //     rows: (si.names || []).map((name: string, idx: number) => ({
+            //       key: `r-${idx}`,
+            //       size: si.size,
+            //       name,
+            //       number: si.numbers?.[idx] || "",
+            //     })),
+            //     note: si.note || "",
+            //     totalQty: si.quantity,
+            //     lineTotal: li?.lineTotal ?? unit * si.quantity,
+            //     discountPct: Number(si.discountPct) || 0,
+            //   };
+            // });
+            const rawItems = so.items || [];
+const items: CartItem[] = rawItems.map((si: any) => {
   const li = matchedLocal?.items.find((x) => x.productId === si.productId);
-  const unit = Number(si.unitPrice) || 0;
+  const qty = Number(si.quantity) || 0;
+  const unit = Number(si.unitPrice) || 0;          // server unitPrice = product price only
+  const pct = Number(si.discountPct) || 0;
+
+  const productSubtotal = li?.productSubtotal ?? unit * qty;
+  const discountAmount = li?.discountAmount ?? Math.round((productSubtotal * pct) / 100);
+  // print charge isn't stored per item on the server, but for a single-item order
+  // it equals order.subtotal − product subtotal
+  const printTotal =
+    li?.printTotal ?? (rawItems.length === 1 ? Math.max(0, Number(so.subtotal) - productSubtotal) : 0);
+  const lineTotal = li?.lineTotal ?? productSubtotal - discountAmount + printTotal;
+
   return {
     id: si.id,
     productId: si.productId,
@@ -229,14 +249,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     unitPrice: unit,
     printType: si.printType || "Sublimation Print",
     printCategories: si.addOns || [],
-    sizes: [{ size: si.size, qty: si.quantity }],
+    sizes: [{ size: si.size, qty }],
     rows: (si.names || []).map((name: string, idx: number) => ({
       key: `r-${idx}`, size: si.size, name, number: si.numbers?.[idx] || "",
     })),
     note: si.note || "",
-    totalQty: si.quantity,
-    lineTotal: li?.lineTotal ?? unit * si.quantity,
-    discountPct: Number(si.discountPct) || 0,
+    totalQty: qty,
+    lineTotal,
+    discountPct: pct,
+    productSubtotal,
+    discountAmount,
+    printTotal,
+    perPiece: qty ? Math.round(lineTotal / qty) : 0,
   };
 });
 
@@ -245,17 +269,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
               date: so.createdAt || new Date().toISOString(),
               items: items.length > 0 ? items : matchedLocal?.items || [],
               address: {
-  id: matchedLocal?.address.id ?? "adr",
-  name: so.customerName,
-  phone: so.customerPhone,
-  house: so.address?.line ?? "",
-  city: so.address?.city ?? "",
-  state: so.address?.state ?? "India",
-  pincode: so.address?.pincode ?? "",
-  isDefault: true,
-  ...(so.address?.company ? { company: so.address.company } : {}),
-  ...(so.address?.gstin ? { gstin: so.address.gstin } : {}),
-},
+                id: matchedLocal?.address.id ?? "adr",
+                name: so.customerName,
+                phone: so.customerPhone,
+                house: so.address?.line ?? "",
+                city: so.address?.city ?? "",
+                state: so.address?.state ?? "India",
+                pincode: so.address?.pincode ?? "",
+                isDefault: true,
+                ...(so.address?.company ? { company: so.address.company } : {}),
+                ...(so.address?.gstin ? { gstin: so.address.gstin } : {}),
+              },
               payment: so.paymentMethod,
               payMode: so.payMode,
               amountPaid: so.amountPaid,
@@ -531,7 +555,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     //   rosterFileName: i.rosterName || undefined,
     // }));
 
-        // Map cart items to backend RPC format (keep totalQty for MOQ/discounts;
+    // Map cart items to backend RPC format (keep totalQty for MOQ/discounts;
     // send sizeBreakdown so admin sees size × qty × name)
     const backendCartItems = cart.map((i) => {
       const sizeBreakdown = (i.sizes || []).map(({ size, qty }) => {
@@ -544,7 +568,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
       });
 
-            return {
+      return {
         productId: i.productId,
         quantity: i.totalQty,
         size:
@@ -581,7 +605,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           company: address.company || undefined,
           gstin: address.gstin || undefined,
         },
-      
+
         paymentMethod:
           payment === "Cash on Delivery"
             ? "COD"
@@ -598,9 +622,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         orderId = serverResult.order.id;
       }
     } catch (err: any) {
-  toast.error(err?.message || "Could not place your order. Please try again.");
-  throw err;
-}
+      toast.error(err?.message || "Could not place your order. Please try again.");
+      throw err;
+    }
 
     const order: Order = {
       id: orderId,
