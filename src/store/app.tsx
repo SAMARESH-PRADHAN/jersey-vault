@@ -554,19 +554,7 @@ const items: CartItem[] = rawItems.map((si: any) => {
     const advance = payMode === "advance";
     let orderId = `JF${Date.now().toString().slice(-8)}`;
 
-    // Map cart items to backend RPC format
-    // const backendCartItems = cart.map((i) => ({
-    //   productId: i.productId,
-    //   quantity: i.totalQty,
-    //   size: i.sizes?.[0]?.size || "M",
-    //   printType: i.printType,
-    //   addOns: i.printCategories || [],
-    //   names: i.rows?.filter((r) => r.name).map((r) => r.name) || [],
-    //   numbers: i.rows?.filter((r) => r.number).map((r) => r.number) || [],
-    //   note: i.note || "",
-    //   logoFileUrl: i.logo || undefined,
-    //   rosterFileName: i.rosterName || undefined,
-    // }));
+    
 
     // Map cart items to backend RPC format (keep totalQty for MOQ/discounts;
     // send sizeBreakdown so admin sees size × qty × name)
@@ -604,19 +592,19 @@ const items: CartItem[] = rawItems.map((si: any) => {
       const serverResult = await callBackendApi("storefront.createOrder", {
         cart: backendCartItems,
         customer: {
-          id: user?.id,
-          name: address.name || user?.name || "Customer",
-          email: user?.email || "customer@example.com",
-          phone: address.phone || user?.phone || "9876543210",
-          city: address.city || "Mumbai",
+id: user?.id,
+  name: user?.name || "Customer",           // account name only
+  email: user?.email || "customer@example.com",
+  phone: user?.phone || address.phone || "", // prefer account phone
+  city: user?.city || address.city || "Mumbai",
         },
         address: {
           line: address.house || "Address Line",
-          city: address.city,
-          state: address.state || "India",
-          pincode: address.pincode,
-          company: address.company || undefined,
-          gstin: address.gstin || undefined,
+  city: address.city,
+  state: address.state || "India",
+  pincode: address.pincode,
+  company: address.company || undefined,
+  gstin: address.gstin || undefined,
         },
 
         paymentMethod:
