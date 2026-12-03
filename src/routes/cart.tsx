@@ -6,6 +6,7 @@ import { Button, Card } from "@/components/ui/kit";
 import { COUPONS, GST_RATE, useApp } from "@/store/app";
 import { inr } from "@/lib/storage";
 import { ItemBill } from "@/components/ItemBill";
+import { ItemPreview } from "@/components/ItemPreview";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -124,7 +125,8 @@ function CartPage() {
                         className="mt-2 h-10 w-10 rounded-lg border border-border bg-background object-contain p-1"
                       />
                     ) : null}
-                    {item.rows.length ? (
+                    <ItemPreview item={item} />
+                    {/* {item.rows.length ? (
                       <details className="mt-2">
                         <summary className="cursor-pointer text-xs font-bold uppercase tracking-wider text-accent">
                           {item.rows.length} name/number rows
@@ -137,12 +139,12 @@ function CartPage() {
                           ))}
                         </ul>
                       </details>
-                    ) : null}
-                    {item.rosterName ? (
+                    ) : null} */}
+                    {/* {item.rosterName ? (
                       <p className="mt-2 text-xs font-bold text-accent">
                         Team roster attached: {item.rosterName}
                       </p>
-                    ) : null}
+                    ) : null} */}
                     {item.note ? (
                       <p className="mt-2 text-xs italic text-muted-foreground">Note: {item.note}</p>
                     ) : null}

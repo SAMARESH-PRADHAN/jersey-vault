@@ -59,6 +59,7 @@ function ProductDetail() {
   const [rows, setRows] = useState<Record<string, { name: string; number: string }>>({});
   const [note, setNote] = useState("");
   const [rosterName, setRosterName] = useState<string | undefined>(undefined);
+  const [rosterFile, setRosterFile] = useState<{ name: string; mime: string; dataUrl: string } | undefined>(undefined);
   const [tab, setTab] = useState<Tab>("overview");
   const [errors, setErrors] = useState<string[]>([]);
   const railRef = useRef<HTMLDivElement>(null);
@@ -153,6 +154,14 @@ const avg = reviews.length
       return;
     }
     if (file.name.toLowerCase().endsWith(".csv")) {
+      const fr = new FileReader();
+fr.onload = () =>
+  setRosterFile({
+    name: file.name,
+    mime: file.type || "application/octet-stream",
+    dataUrl: String(fr.result),
+  });
+fr.readAsDataURL(file);
       const reader = new FileReader();
       reader.onload = () => {
         const lines = String(reader.result)
@@ -241,6 +250,7 @@ const avg = reviews.length
       printCategories: isTopWear ? [] : cats,
       ...(!isTopWear && logo ? { logo } : {}),
       ...(rosterName ? { rosterName } : {}),
+      ...(rosterFile ? { rosterFile } : {}),
       sizes: SIZES.filter((s) => (qty[s] ?? 0) > 0).map((s) => ({ size: s, qty: qty[s] ?? 0 })),
       rows: personRows,
       note,
@@ -451,7 +461,7 @@ const avg = reviews.length
                 {rosterName ? (
                   <span className="inline-flex items-center gap-2 rounded-full border border-lime/50 bg-lime/10 px-3 py-2 text-xs font-bold text-lime">
                     <span className="max-w-40 truncate">{rosterName}</span>
-                    <button onClick={() => setRosterName(undefined)} aria-label="Remove roster file" className="hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
+                    <button onClick={() => { setRosterName(undefined); setRosterFile(undefined); }} aria-label="Remove roster file" className="hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
                   </span>
                 ) : null}
               </div>

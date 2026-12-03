@@ -39,8 +39,8 @@ interface AppState {
     password: string;
   }) => Promise<string | null> | string | null;
   login: (email: string, password: string) => Promise<string | null> | string | null;
-  loginWithGoogle: () => void;
-  logout: () => void;
+  loginWithGoogle: (credential: string) => Promise<string | null>;
+    logout: () => void;
   authOpen: boolean;
   openAuth: (redirectTo?: string) => void;
   closeAuth: () => void;
@@ -65,7 +65,7 @@ interface AppState {
   orders: Order[];
   refreshOrders: () => Promise<void>;
   placeOrder: (address: Address, payment: string, payMode?: "full" | "advance") => Promise<Order>;
-  payBalance: (id: string) => void;
+  payBalance: (id: string) => Promise<void>;  // was void
   advanceOrder: (id: string) => void;
 
   reviews: Review[];
@@ -75,16 +75,7 @@ interface AppState {
 
 const Ctx = createContext<AppState | null>(null);
 
-// function seedReviews(): Review[] {
-//   return SEED_REVIEWS.map((r, i) => ({
-//     id: `seed_${i}`,
-//     productId: PRODUCTS[i % PRODUCTS.length]?.id ?? "p1",
-//     user: r.user,
-//     rating: r.rating,
-//     text: r.text,
-//     date: new Date(Date.now() - (i + 2) * 86400000).toISOString(),
-//   }));
-// }
+
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -406,17 +397,39 @@ const items: CartItem[] = rawItems.map((si: any) => {
     return null;
   };
 
-  const loginWithGoogle = () => {
-    const users = read<User[]>(KEYS.users, []);
-    const email = "demo.player@gmail.com";
-    let u = users.find((x) => x.email === email);
-    if (!u) {
-      u = { id: uid("usr"), name: "Demo Player", email, phone: "9876543210", provider: "google" };
-      write(KEYS.users, [...users, u]);
+  // const loginWithGoogle = () => {
+  //   const users = read<User[]>(KEYS.users, []);
+  //   const email = "demo.player@gmail.com";
+  //   let u = users.find((x) => x.email === email);
+  //   if (!u) {
+  //     u = { id: uid("usr"), name: "Demo Player", email, phone: "9876543210", provider: "google" };
+  //     write(KEYS.users, [...users, u]);
+  //   }
+  //   write(KEYS.session, u);
+  //   setUser(u);
+  //   toast.success("Signed in with Google");
+  // };
+
+    const loginWithGoogle: AppState["loginWithGoogle"] = async (credential) => {
+    try {
+      const serverUser = await callBackendApi("storefront.googleLogin", { credential });
+      const u: User = {
+        id: serverUser.id,
+        name: serverUser.name,
+        email: serverUser.email,
+        phone: serverUser.phone ?? "",
+        provider: "google",
+      };
+      write(KEYS.session, u);
+      setUser(u);
+      const emailKey = u.email.toLowerCase();
+      setAddresses(read<Address[]>(`${KEYS.addresses}_${emailKey}`, []));
+      setOrders(read<Order[]>(`${KEYS.orders}_${emailKey}`, []));
+      toast.success(`Welcome, ${u.name.split(" ")[0]}!`);
+      return null;
+    } catch (err: any) {
+      return err?.message || "Google sign-in failed. Please try again.";
     }
-    write(KEYS.session, u);
-    setUser(u);
-    toast.success("Signed in with Google");
   };
 
   const logout = () => {
@@ -650,12 +663,32 @@ const items: CartItem[] = rawItems.map((si: any) => {
     return order;
   };
 
-  const payBalance = (id: string) => {
+  // const payBalance = (id: string) => {
+  //   setOrders((list) =>
+  //     list.map((o) => (o.id === id ? { ...o, balancePaid: true, amountPaid: o.total } : o)),
+  //   );
+  //   toast.success("Remaining 50% paid — your order is fully settled.");
+  // };
+
+  const payBalance = async (id: string) => {
+  try {
+    await callBackendApi("storefront.payBalance", { orderId: id });
+
     setOrders((list) =>
-      list.map((o) => (o.id === id ? { ...o, balancePaid: true, amountPaid: o.total } : o)),
+      list.map((o) =>
+        o.id === id ? { ...o, balancePaid: true, amountPaid: o.total } : o,
+      ),
     );
     toast.success("Remaining 50% paid — your order is fully settled.");
-  };
+
+    // Keep local cache + admin in sync
+    void refreshOrders();
+  } catch (err: any) {
+    console.error(err);
+    toast.error(err?.message || "Could not complete remaining payment. Please try again.");
+    throw err;
+  }
+};
 
   const advanceOrder = (id: string) => {
     setOrders((list) =>
