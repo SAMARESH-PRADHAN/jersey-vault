@@ -69,6 +69,7 @@ export interface CartItem {
   printCategories: PrintCategory[];
   logo?: string;
   rosterName?: string;
+  rosterFile?: { name: string; mime: string; dataUrl: string };
   sizes: { size: Size; qty: number }[];
   rows: PersonRow[];
   note: string;

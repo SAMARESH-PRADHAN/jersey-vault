@@ -64,7 +64,7 @@ function Orders() {
   );
   const [rating, setRating] = useState(5);
   const [text, setText] = useState("");
-
+const [payingId, setPayingId] = useState<string | null>(null);
   // Demo auto-advancement removed in favor of live admin updates.
   // Polls backend for live status updates if orders are active.
 
@@ -192,12 +192,26 @@ function Orders() {
                   <Download className="h-3.5 w-3.5" /> Download Invoice
                 </Button>
                 {o.payMode === "advance" ? (
-                  !o.balancePaid ? (
-                    <Button size="sm" variant="lime" onClick={() => payBalance(o.id)}>
-                      <Wallet className="h-3.5 w-3.5" /> Pay Remaining 50% (
-                      {inr(o.total - (o.amountPaid ?? 0))})
-                    </Button>
-                  ) : (
+  !o.balancePaid ? (
+    <Button
+      size="sm"
+      variant="lime"
+      disabled={payingId === o.id}
+      onClick={async () => {
+        setPayingId(o.id);
+        try {
+          await payBalance(o.id);
+        } finally {
+          setPayingId(null);
+        }
+      }}
+    >
+      <Wallet className="h-3.5 w-3.5" />
+      {payingId === o.id
+        ? "Processing…"
+        : `Pay Remaining 50% (${inr(o.total - (o.amountPaid ?? 0))})`}
+    </Button>
+  ) : (
                     <span className="rounded-full border border-lime/50 bg-lime/10 px-3 py-1.5 text-[10px] font-black uppercase text-lime">
                       Balance paid · Fully settled
                     </span>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import {  useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { Button, Input, Modal } from "@/components/ui/kit";
@@ -9,6 +9,48 @@ interface Errs { name?: string; phone?: string; email?: string; password?: strin
 
 const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v);
 const phoneOk = (v: string) => /^[6-9]\d{9}$/.test(v);
+
+
+const GOOGLE_CLIENT_ID = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID as string | undefined;
+
+function GoogleButton({ onCredential }: { onCredential: (credential: string) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const cb = useRef(onCredential);
+  cb.current = onCredential;
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
+    const init = () => {
+      const g = (window as any).google?.accounts?.id;
+      if (!g || !box.current) return;
+      g.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: (res: { credential?: string }) => res.credential && cb.current(res.credential),
+      });
+      g.renderButton(box.current, {
+        theme: "filled_black", size: "large", shape: "pill",
+        text: "continue_with", width: Math.min(box.current.offsetWidth || 320, 400),
+      });
+    };
+    if ((window as any).google?.accounts?.id) { init(); return; }
+    let s = document.getElementById("gsi-script") as HTMLScriptElement | null;
+    if (!s) {
+      s = document.createElement("script");
+      s.id = "gsi-script";
+      s.src = "https://accounts.google.com/gsi/client";
+      s.async = true;
+      s.defer = true;
+      document.head.appendChild(s);
+    }
+    s.addEventListener("load", init);
+    return () => s?.removeEventListener("load", init);
+  }, []);
+
+  if (!GOOGLE_CLIENT_ID) {
+    return <p className="text-center text-xs text-destructive">Google login is not configured (missing VITE_GOOGLE_CLIENT_ID).</p>;
+  }
+  return <div ref={box} className="flex min-h-11 w-full justify-center" />;
+}
 
 export function AuthModal() {
   const { authOpen, closeAuth, login, signup, loginWithGoogle, authRedirect } = useApp();
@@ -27,7 +69,13 @@ export function AuthModal() {
     setErrors({});
     if (authRedirect) navigate({ to: authRedirect });
   };
-
+  const onGoogle = async (credential: string) => {
+    setBusy(true);
+    const msg = await loginWithGoogle(credential);
+    setBusy(false);
+    if (msg) setErrors({ form: msg });
+    else done();
+  };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const err: Errs = {};
@@ -97,7 +145,7 @@ export function AuthModal() {
         <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
       </div>
 
-      <Button variant="outline" size="lg" className="w-full" onClick={() => { loginWithGoogle(); done(); }}>
+      {/* <Button variant="outline" size="lg" className="w-full" onClick={() => { loginWithGoogle(); done(); }}>
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
           <path fill="#FFC107" d="M43.6 20H24v8h11.3C33.7 32.9 29.3 36 24 36a12 12 0 1 1 0-24c3 0 5.8 1.1 7.9 3l5.7-5.7A20 20 0 1 0 44 24c0-1.4-.1-2.7-.4-4z" />
           <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7A20 20 0 0 0 6.3 14.7z" />
@@ -105,7 +153,8 @@ export function AuthModal() {
           <path fill="#1976D2" d="M43.6 20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C40.9 35.4 44 30.2 44 24c0-1.4-.1-2.7-.4-4z" />
         </svg>
         Continue with Google
-      </Button>
+      </Button> */}
+            <GoogleButton onCredential={onGoogle} />
       <p className="mt-4 text-center text-xs text-muted-foreground">
         Demo mode — accounts are stored in your browser only.
       </p>
