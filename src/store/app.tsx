@@ -40,7 +40,7 @@ interface AppState {
   }) => Promise<string | null> | string | null;
   login: (email: string, password: string) => Promise<string | null> | string | null;
   loginWithGoogle: (credential: string) => Promise<string | null>;
-    logout: () => void;
+  logout: () => void;
   authOpen: boolean;
   openAuth: (redirectTo?: string) => void;
   closeAuth: () => void;
@@ -65,7 +65,7 @@ interface AppState {
   orders: Order[];
   refreshOrders: () => Promise<void>;
   placeOrder: (address: Address, payment: string, payMode?: "full" | "advance") => Promise<Order>;
-  payBalance: (id: string) => Promise<void>;  // was void
+  payBalance: (id: string) => Promise<void>; // was void
   advanceOrder: (id: string) => void;
 
   reviews: Review[];
@@ -74,8 +74,6 @@ interface AppState {
 }
 
 const Ctx = createContext<AppState | null>(null);
-
-
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -120,63 +118,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAddresses([]);
       setOrders([]);
     }
-    // const stored = read<Review[] | null>(KEYS.reviews, null);
-    // if (stored && stored.length) {
-    //   setReviews(stored);
-    // } else {
-    //   const s = seedReviews();
-    //   setReviews(s);
-    //   write(KEYS.reviews, s);
-    // }
-    // setReady(true);
 
-    // // Fetch live reviews from backend in background
-    // callBackendApi("storefront.listProductReviews")
-    //   .then((serverReviews) => {
-    //     if (Array.isArray(serverReviews) && serverReviews.length > 0) {
-    //       const mapped: Review[] = serverReviews.map((sr: any) => ({
-    //         id: sr.id || uid("rev"),
-    //         productId: sr.productId,
-    //         user: sr.customerName || sr.user || "Customer",
-    //         rating: Number(sr.rating) || 5,
-    //         text: sr.reviewText || sr.comment || sr.text || "",
-    //         date: sr.createdAt || new Date().toISOString(),
-    //       }));
-    //       setReviews((prev) => {
-    //         const combined = [...mapped, ...prev.filter((p) => !mapped.some((m) => m.id === p.id))];
-    //         write(KEYS.reviews, combined);
-    //         return combined;
-    //       });
-    //     }
-    //   })
-    //   .catch(() => {
-    //     // Fallback to local
-    //   });
-    // Reviews: only from local cache or backend — never seed demo reviews
-    const stored = read<Review[]>(KEYS.reviews, []);
+      const stored = read<Review[]>(KEYS.reviews, []);
     setReviews(stored);
     setReady(true);
 
-    // Fetch live reviews from backend
-    callBackendApi("storefront.listProductReviews")
-      .then((serverReviews) => {
-        if (Array.isArray(serverReviews)) {
-          const mapped: Review[] = serverReviews.map((sr: any) => ({
-            id: sr.id || uid("rev"),
-            productId: sr.productId,
-            user: sr.customerName || sr.user || "Customer",
-            rating: Number(sr.rating) || 5,
-            text: sr.reviewText || sr.comment || sr.text || "",
-            date: sr.createdAt || new Date().toISOString(),
-          }));
-          // Use API list only (empty array if DB has no reviews)
-          setReviews(mapped);
-          write(KEYS.reviews, mapped);
-        }
-      })
-      .catch(() => {
-        // Keep whatever was already in localStorage; do not invent seed data
-      });
+    const lastRevSync = read<number>("jf_reviews_sync_at", 0);
+    if (Date.now() - lastRevSync > 5 * 60 * 1000) {
+      callBackendApi("storefront.listProductReviews")
+        .then((serverReviews) => {
+          if (Array.isArray(serverReviews)) {
+            const mapped: Review[] = serverReviews.map((sr: any) => ({
+              id: sr.id || uid("rev"),
+              productId: sr.productId,
+              user: sr.customerName || sr.user || "Customer",
+              rating: Number(sr.rating) || 5,
+              text: sr.reviewText || sr.comment || sr.text || "",
+              date: sr.createdAt || new Date().toISOString(),
+            }));
+            setReviews(mapped);
+            write(KEYS.reviews, mapped);
+            write("jf_reviews_sync_at", Date.now());
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const refreshOrders = useCallback(async () => {
@@ -190,7 +156,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setOrders((localOrders) => {
           const mappedServer: Order[] = serverOrders.map((so: any) => {
             const matchedLocal = localOrders.find((lo) => lo.id === so.id);
-            
+
             // const items: CartItem[] = (so.items || []).map((si: any) => {
             //   const li = matchedLocal?.items.find((x) => x.productId === si.productId);
             //   const unit = Number(si.unitPrice) || 0;
@@ -217,43 +183,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
             //   };
             // });
             const rawItems = so.items || [];
-const items: CartItem[] = rawItems.map((si: any) => {
-  const li = matchedLocal?.items.find((x) => x.productId === si.productId);
-  const qty = Number(si.quantity) || 0;
-  const unit = Number(si.unitPrice) || 0;          // server unitPrice = product price only
-  const pct = Number(si.discountPct) || 0;
+            const items: CartItem[] = rawItems.map((si: any) => {
+              const li = matchedLocal?.items.find((x) => x.productId === si.productId);
+              const qty = Number(si.quantity) || 0;
+              const unit = Number(si.unitPrice) || 0; // server unitPrice = product price only
+              const pct = Number(si.discountPct) || 0;
 
-  const productSubtotal = li?.productSubtotal ?? unit * qty;
-  const discountAmount = li?.discountAmount ?? Math.round((productSubtotal * pct) / 100);
-  // print charge isn't stored per item on the server, but for a single-item order
-  // it equals order.subtotal − product subtotal
-  const printTotal =
-    li?.printTotal ?? (rawItems.length === 1 ? Math.max(0, Number(so.subtotal) - productSubtotal) : 0);
-  const lineTotal = li?.lineTotal ?? productSubtotal - discountAmount + printTotal;
+              const productSubtotal = li?.productSubtotal ?? unit * qty;
+              const discountAmount =
+                li?.discountAmount ?? Math.round((productSubtotal * pct) / 100);
+              // print charge isn't stored per item on the server, but for a single-item order
+              // it equals order.subtotal − product subtotal
+              const printTotal =
+                li?.printTotal ??
+                (rawItems.length === 1 ? Math.max(0, Number(so.subtotal) - productSubtotal) : 0);
+              const lineTotal = li?.lineTotal ?? productSubtotal - discountAmount + printTotal;
 
-  return {
-    id: si.id,
-    productId: si.productId,
-    name: si.productName,
-    code: li?.code || "JF",
-    image: si.image || li?.image || fallbackImg,
-    unitPrice: unit,
-    printType: si.printType || "Sublimation Print",
-    printCategories: si.addOns || [],
-    sizes: [{ size: si.size, qty }],
-    rows: (si.names || []).map((name: string, idx: number) => ({
-      key: `r-${idx}`, size: si.size, name, number: si.numbers?.[idx] || "",
-    })),
-    note: si.note || "",
-    totalQty: qty,
-    lineTotal,
-    discountPct: pct,
-    productSubtotal,
-    discountAmount,
-    printTotal,
-    perPiece: qty ? Math.round(lineTotal / qty) : 0,
-  };
-});
+              return {
+                id: si.id,
+                productId: si.productId,
+                name: si.productName,
+                code: li?.code || "JF",
+                image: si.image || li?.image || fallbackImg,
+                unitPrice: unit,
+                printType: si.printType || "Sublimation Print",
+                printCategories: si.addOns || [],
+                sizes: [{ size: si.size, qty }],
+                rows: (si.names || []).map((name: string, idx: number) => ({
+                  key: `r-${idx}`,
+                  size: si.size,
+                  name,
+                  number: si.numbers?.[idx] || "",
+                })),
+                note: si.note || "",
+                totalQty: qty,
+                lineTotal,
+                discountPct: pct,
+                productSubtotal,
+                discountAmount,
+                printTotal,
+                perPiece: qty ? Math.round(lineTotal / qty) : 0,
+              };
+            });
 
             return {
               id: so.id,
@@ -295,17 +266,7 @@ const items: CartItem[] = rawItems.map((si: any) => {
     }
   }, [user?.email, user?.id]);
 
-  // Sync customer orders from backend whenever user is logged in & set up polling
-  useEffect(() => {
-    if (!ready || !user?.email) return;
-    void refreshOrders();
-
-    const interval = setInterval(() => {
-      void refreshOrders();
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [ready, user?.email, refreshOrders]);
+    // Orders are fetched only when opening /profile/orders (no global 5s polling).
 
   /* ---------------- auth ---------------- */
   const signup: AppState["signup"] = async (d) => {
@@ -410,7 +371,7 @@ const items: CartItem[] = rawItems.map((si: any) => {
   //   toast.success("Signed in with Google");
   // };
 
-    const loginWithGoogle: AppState["loginWithGoogle"] = async (credential) => {
+  const loginWithGoogle: AppState["loginWithGoogle"] = async (credential) => {
     try {
       const serverUser = await callBackendApi("storefront.googleLogin", { credential });
       const u: User = {
@@ -554,8 +515,6 @@ const items: CartItem[] = rawItems.map((si: any) => {
     const advance = payMode === "advance";
     let orderId = `JF${Date.now().toString().slice(-8)}`;
 
-    
-
     // Map cart items to backend RPC format (keep totalQty for MOQ/discounts;
     // send sizeBreakdown so admin sees size × qty × name)
     const backendCartItems = cart.map((i) => {
@@ -581,30 +540,31 @@ const items: CartItem[] = rawItems.map((si: any) => {
         names: i.rows?.filter((r) => r.name).map((r) => r.name) || [],
         numbers: i.rows?.filter((r) => r.number).map((r) => r.number) || [],
         note: i.note || "",
-        logoFileUrl: i.logo || undefined,
+             logoFileUrl: i.logo || undefined,
+        rosterFileUrl: i.rosterFile?.dataUrl || undefined,
         rosterFileName: i.rosterName || undefined,
         sizeBreakdown,
       };
     });
-
+ 
     // Post to Admin Studio Backend
     try {
       const serverResult = await callBackendApi("storefront.createOrder", {
         cart: backendCartItems,
         customer: {
-id: user?.id,
-  name: user?.name || "Customer",           // account name only
-  email: user?.email || "customer@example.com",
-  phone: user?.phone || address.phone || "", // prefer account phone
-   city: address.city || "Odisha",
+          id: user?.id,
+          name: user?.name || "Customer", // account name only
+          email: user?.email || "customer@example.com",
+          phone: user?.phone || address.phone || "", // prefer account phone
+          city: address.city || "Odisha",
         },
         address: {
           line: address.house || "Address Line",
-  city: address.city,
-  state: address.state || "India",
-  pincode: address.pincode,
-  company: address.company || undefined,
-  gstin: address.gstin || undefined,
+          city: address.city,
+          state: address.state || "India",
+          pincode: address.pincode,
+          company: address.company || undefined,
+          gstin: address.gstin || undefined,
         },
 
         paymentMethod:
@@ -619,7 +579,7 @@ id: user?.id,
         couponCode: coupon?.code || undefined,
       });
 
-           const createdId = serverResult?.order?.id ?? serverResult?.id;
+      const createdId = serverResult?.order?.id ?? serverResult?.id;
       if (createdId) {
         orderId = createdId;
       }
@@ -660,24 +620,22 @@ id: user?.id,
   // };
 
   const payBalance = async (id: string) => {
-  try {
-    await callBackendApi("storefront.payBalance", { orderId: id });
+    try {
+      await callBackendApi("storefront.payBalance", { orderId: id });
 
-    setOrders((list) =>
-      list.map((o) =>
-        o.id === id ? { ...o, balancePaid: true, amountPaid: o.total } : o,
-      ),
-    );
-    toast.success("Remaining 50% paid — your order is fully settled.");
+      setOrders((list) =>
+        list.map((o) => (o.id === id ? { ...o, balancePaid: true, amountPaid: o.total } : o)),
+      );
+      toast.success("Remaining 50% paid — your order is fully settled.");
 
-    // Keep local cache + admin in sync
-    void refreshOrders();
-  } catch (err: any) {
-    console.error(err);
-    toast.error(err?.message || "Could not complete remaining payment. Please try again.");
-    throw err;
-  }
-};
+      // Keep local cache + admin in sync
+      void refreshOrders();
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "Could not complete remaining payment. Please try again.");
+      throw err;
+    }
+  };
 
   const advanceOrder = (id: string) => {
     setOrders((list) =>

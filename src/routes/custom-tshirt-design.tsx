@@ -16,7 +16,7 @@ import { QtyDiscountList } from "@/components/QtyDiscountList";
 import { inr, uid } from "@/lib/storage";
 import { useApp } from "@/store/app";
 import { SIZES, type PrintType, type Size } from "@/types";
-
+import { optimizeAndUploadImage } from "@/lib/image-upload";
 
 export const Route = createFileRoute("/custom-tshirt-design")({
   head: () => ({
@@ -76,25 +76,27 @@ const avg = reviews.length
   const setSizeQuantity = (s: Size, v: number) =>
     setQty((c) => ({ ...c, [s]: Math.max(0, v || 0) }));
 
-  const onDesign = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please upload an image file (PNG or JPG).");
-      return;
-    }
-    if (file.size > 2_000_000) {
-      toast.error("Design must be under 2 MB.");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setDesign(String(reader.result));
-      setDesignName(file.name);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
-  };
+const onDesign = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    toast.error("Please upload an image file (PNG or JPG).");
+    return;
+  }
+  if (file.size > 5_000_000) {
+    toast.error("Design must be under 5 MB.");
+    return;
+  }
+  try {
+    const url = await optimizeAndUploadImage(file, 1200);
+    setDesign(url);
+    setDesignName(file.name);
+    toast.success("Design uploaded");
+  } catch (err: any) {
+    toast.error(err?.message || "Could not upload design.");
+  }
+  e.target.value = "";
+};
 
   const submit = () => {
     const errs: string[] = [];

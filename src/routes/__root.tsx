@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "sonner";
-
+import { GlobalLogoLoader } from "@/components/GlobalLogoLoader";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppProvider } from "@/store/app";
@@ -119,6 +119,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider>
+          <GlobalLogoLoader />
         <AnnouncementBar />
         <Navbar />
         {/* Required: nested routes render here. */}

@@ -102,8 +102,26 @@ const [loading, setLoading] = useState(true);
 
 useEffect(() => {
   let mounted = true;
+  const CACHE_KEY = "jf_showcase_cache_v1";
+  const TTL_MS = 5 * 60 * 1000;
 
-  setLoading(true);
+  try {
+    const raw = window.localStorage.getItem(CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { at: number; data: ShowcaseItem[] };
+      setLive(parsed.data);
+      setLoading(false);
+      if (Date.now() - parsed.at < TTL_MS) {
+        return () => {
+          mounted = false;
+        };
+      }
+    } else {
+      setLoading(true);
+    }
+  } catch {
+    setLoading(true);
+  }
 
   callBackendApi<any[]>("storefront.listShowcase")
     .then((rows) => {
@@ -120,11 +138,15 @@ useEffect(() => {
       }));
 
       setLive(mapped);
+      try {
+        window.localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: mapped }));
+      } catch {
+        /* ignore quota */
+      }
     })
     .catch(() => {
       if (!mounted) return;
-
-      setLive([]);
+      setLive((prev) => (prev.length ? prev : []));
     })
     .finally(() => {
       if (mounted) {
