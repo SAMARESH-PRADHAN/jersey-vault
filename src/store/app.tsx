@@ -596,7 +596,7 @@ id: user?.id,
   name: user?.name || "Customer",           // account name only
   email: user?.email || "customer@example.com",
   phone: user?.phone || address.phone || "", // prefer account phone
-  city: user?.city || address.city || "Mumbai",
+   city: address.city || "Odisha",
         },
         address: {
           line: address.house || "Address Line",
@@ -619,8 +619,9 @@ id: user?.id,
         couponCode: coupon?.code || undefined,
       });
 
-      if (serverResult?.order?.id) {
-        orderId = serverResult.order.id;
+           const createdId = serverResult?.order?.id ?? serverResult?.id;
+      if (createdId) {
+        orderId = createdId;
       }
     } catch (err: any) {
       toast.error(err?.message || "Could not place your order. Please try again.");

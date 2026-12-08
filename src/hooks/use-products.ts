@@ -51,33 +51,19 @@ export function useLiveProducts(initialFallback = PRODUCTS) {
     const handler = (next: Product[]) => setProducts(next);
     listeners.add(handler);
 
-    // Fetch from backend
+     // Fetch from backend
     callBackendApi("storefront.listProducts", { page: 1, pageSize: 200 })
       .then((res) => {
-        if (res && Array.isArray(res.products) && res.products.length > 0) {
-          // const liveList = res.products.map(mapBackendProduct);
-          // // Merge: include newly added DB products + fallback products if not overridden
-          // const liveIds = new Set(liveList.map((p) => p.id));
-          // const combined = [...liveList, ...initialFallback.filter((p) => !liveIds.has(p.id))];
-          // notify(combined);
-
-          callBackendApi("storefront.listProducts", { page: 1, pageSize: 200 })
-  .then((res) => {
-    if (res && Array.isArray(res.products)) {
-      const liveList = res.products.map(mapBackendProduct);
-      notify(liveList); // empty array if DB has 0 products
-    } else {
-      notify([]);
-    }
-  })
-  .catch((err) => {
-    console.warn("Could not load products from backend API:", err?.message);
-    notify([]); // do not keep hardcoded PRODUCTS
-  });
+        if (res && Array.isArray(res.products)) {
+          const liveList = res.products.map(mapBackendProduct);
+          notify(liveList);
+        } else {
+          notify([]);
         }
       })
       .catch((err) => {
         console.warn("Could not load products from backend API:", err?.message);
+        notify([]);
       });
 
     return () => {

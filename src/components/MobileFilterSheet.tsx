@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/kit";
 import { CategoryFilterList } from "@/components/CategoryFilterList";
 import { PRODUCTS, SHOP_FILTER_CATEGORIES, SHOP_MATERIALS } from "@/data/products";
 import { inr } from "@/lib/storage";
-import type { CategorySlug, TopWearSubCategory } from "@/types";
+import type { CategorySlug, Product, TopWearSubCategory } from "@/types";
 
 export type ShopSort = "featured" | "low" | "high" | "rating";
 export interface ShopFilters {
@@ -17,7 +17,7 @@ export interface ShopFilters {
   sort: ShopSort;
 }
 export const MAX_PRICE = 2000;
-export const matchingProducts = (filters: ShopFilters) => PRODUCTS.filter((p) =>
+export const matchingProducts = (filters: ShopFilters, source: Product[] = PRODUCTS) => source.filter((p) =>
   (filters.category === "all" ? p.category !== "winter-top-wear" && p.category !== "top-wear" : p.category === filters.category) &&
   (filters.category !== "top-wear" || filters.subCategory === "all" || p.subCategory === filters.subCategory) &&
   p.price >= filters.range[0] && p.price <= filters.range[1] &&
@@ -25,14 +25,16 @@ export const matchingProducts = (filters: ShopFilters) => PRODUCTS.filter((p) =>
 );
 
 /** Mobile draft sheet — changes commit only on Apply, mirroring the desktop sidebar. */
-export function MobileFilterSheet({ initial, onClose, onApply }: {
+export function MobileFilterSheet({ initial, onClose, onApply, products = PRODUCTS, materialsList = SHOP_MATERIALS }: {
   initial: ShopFilters;
   onClose: () => void;
   onApply: (filters: ShopFilters) => void;
+  products?: Product[];
+  materialsList?: string[];
 }) {
   const [draft, setDraft] = useState<ShopFilters>(initial);
   const reducedMotion = useReducedMotion();
-  const count = matchingProducts(draft).length;
+  const count = matchingProducts(draft, products).length;
   const update = (patch: Partial<ShopFilters>) => setDraft((prev) => ({ ...prev, ...patch }));
   const isTopWear = draft.category === "top-wear";
   return (
@@ -75,7 +77,7 @@ export function MobileFilterSheet({ initial, onClose, onApply }: {
               {isTopWear ? null : (
                 <fieldset>
                   <legend className="mb-2 text-xs font-bold uppercase text-muted-foreground">Material</legend>
-                  {SHOP_MATERIALS.map((material) => <label key={material} className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border/50 py-2 text-sm">
+                  {materialsList.map((material) => <label key={material} className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border/50 py-2 text-sm">
                     <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--color-lime)]" checked={draft.materials.includes(material)}
                       onChange={() => update({ materials: draft.materials.includes(material) ? draft.materials.filter((m) => m !== material) : [...draft.materials, material] })} />
                     <span className="min-w-0">{material}</span>
