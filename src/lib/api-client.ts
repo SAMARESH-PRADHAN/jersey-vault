@@ -3,12 +3,25 @@
  * Communicates with the Jersey Fit Backend RPC endpoint.
  */
 
-const API_BASE_URL =
+export const API_BASE_URL =
   typeof window !== "undefined"
     ? ((window as any).__JF_API_URL__ ||
        (import.meta as any).env?.VITE_API_URL ||
        "http://localhost:3001")
-    : "http://localhost:3001";
+        : (process.env["VITE_API_URL"] || "http://localhost:3001");
+
+export function resolveMediaUrl(url?: string | null): string {
+  if (!url) return "";
+  const trimmed = url.trim();
+  if (trimmed.startsWith("/api/media/")) {
+    return `${API_BASE_URL}${trimmed}`;
+  }
+  const localMatch = /^https?:\/\/(?:localhost|127\.0\.0\.1):3001(\/api\/media\/.+)$/.exec(trimmed);
+  if (localMatch && API_BASE_URL) {
+    return `${API_BASE_URL}${localMatch[1]}`;
+  }
+  return trimmed;
+}
 
     let activeDbRequests = 0;
 const dbListeners = new Set<(busy: boolean) => void>();
