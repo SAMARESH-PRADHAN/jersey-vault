@@ -58,7 +58,12 @@ function Timeline({ index }: { index: number }) {
 }
 
 function Orders() {
-  const { orders, payBalance, addReview, user } = useApp();
+  const { orders, refreshOrders, payBalance, addReview, user } = useApp();
+  useEffect(() => {
+    if (user?.email) {
+      void refreshOrders();
+    }
+  }, [user?.email, refreshOrders]);
   const [review, setReview] = useState<{ order: Order; productId: string; name: string } | null>(
     null,
   );
