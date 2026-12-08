@@ -64,7 +64,10 @@ function Home() {
   const featured = allProducts.slice(0, 4);
   const topWearProducts = allProducts.filter((p) => p.category === "top-wear").slice(-4);
   const winterProducts = allProducts.filter((p) => p.category === "winter-top-wear");
-  const newArrivals = allProducts.filter((p) => p.category === "top-wear").slice(0, 4);
+  const newArrivals = allProducts
+    .filter((p) => p.category !== "winter-top-wear" && p.category !== "top-wear")
+    .slice(-4)
+    .reverse();
 
   return (
     <>

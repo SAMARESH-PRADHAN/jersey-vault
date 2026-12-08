@@ -50,6 +50,11 @@ function PremiumCollection() {
     return () => clearTimeout(t);
   }, [sort, range[0], range[1], materials]);
 
+  const availableMaterials = useMemo(
+  () => Array.from(new Set(premiumProducts.map((p) => p.material).filter(Boolean))).sort(),
+  [premiumProducts],
+);
+
   const list = useMemo(() => {
     let l = premiumProducts.filter((p) => p.price >= range[0] && p.price <= range[1]);
     if (materials.length) l = l.filter((p) => materials.includes(p.material));
@@ -57,7 +62,7 @@ function PremiumCollection() {
     if (sort === "high") l = [...l].sort((a, b) => b.price - a.price);
     if (sort === "rating") l = [...l].sort((a, b) => b.rating - a.rating);
     return l;
-  }, [range, sort, materials]);
+  }, [premiumProducts, range, sort, materials]);
 
   const toggleMaterial = (material: string) =>
     setMaterials((selected) => selected.includes(material) ? selected.filter((item) => item !== material) : [...selected, material]);
@@ -107,7 +112,7 @@ function PremiumCollection() {
           </Button>
         </div>
       </div>
-      {filterOpen ? <MobileFilterSheet initial={filters} onClose={() => setFilterOpen(false)} onApply={applyFilters} /> : null}
+      {filterOpen ? <MobileFilterSheet initial={filters} onClose={() => setFilterOpen(false)} onApply={applyFilters} products={allProducts} materialsList={availableMaterials}/> : null}
 
       <div className="shell py-6 lg:py-12">
         <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
@@ -141,7 +146,7 @@ function PremiumCollection() {
               <fieldset className="mt-6">
                 <legend className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Material</legend>
                 <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
-                  {SHOP_MATERIALS.map((material) => (
+                 {availableMaterials.map((material) => (
                     <label key={material} className="flex cursor-pointer items-start gap-2 text-xs text-muted-foreground hover:text-foreground">
                       <input type="checkbox" checked={materials.includes(material)} onChange={() => toggleMaterial(material)} className="mt-0.5 accent-[var(--color-lime)]" />
                       <span>{material}</span>

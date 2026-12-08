@@ -61,7 +61,7 @@ function WinterTopWear() {
     if (sort === "high") l = [...l].sort((a, b) => b.price - a.price);
     if (sort === "rating") l = [...l].sort((a, b) => b.rating - a.rating);
     return l;
-  }, [sub, range, sort]);
+  }, [winterList, sub, range, sort]);
 
   const setSub = (next: WinterSubCategory) =>
     navigate({ to: ".", search: { sub: next === "all" ? undefined : next } });
@@ -110,8 +110,8 @@ function WinterTopWear() {
         </div>
       </div>
       {filterOpen ? (
-        <WinterFilterSheet initialSub={sub} range={range} sort={sort} onClose={() => setFilterOpen(false)}
-          onApply={(nextSub, nextRange, nextSort) => { setSub(nextSub); setRange(nextRange); setSort(nextSort); setFilterOpen(false); }} />
+        <WinterFilterSheet products={winterList} initialSub={sub} range={range} sort={sort} onClose={() => setFilterOpen(false)}
+  onApply={(nextSub, nextRange, nextSort) => { setSub(nextSub); setRange(nextRange); setSort(nextSort); setFilterOpen(false); }} />
       ) : null}
 
       <div className="shell py-6 lg:py-12">
@@ -190,7 +190,8 @@ function WinterTopWear() {
   );
 }
 
-function WinterFilterSheet({ initialSub, range, sort, onClose, onApply }: {
+function WinterFilterSheet({ products, initialSub, range, sort, onClose, onApply }: {
+  products: typeof WINTER_PRODUCTS;
   initialSub: WinterSubCategory;
   range: [number, number];
   sort: Sort;
@@ -201,7 +202,7 @@ function WinterFilterSheet({ initialSub, range, sort, onClose, onApply }: {
   const [draftRange, setDraftRange] = useState<[number, number]>(range);
   const [draftSort, setDraftSort] = useState<Sort>(sort);
   const reducedMotion = useReducedMotion();
-  const count = WINTER_PRODUCTS.filter((p) => (draftSub === "all" || p.subCategory === draftSub) && p.price >= draftRange[0] && p.price <= draftRange[1]).length;
+  const count = products.filter((p) => (draftSub === "all" || p.subCategory === draftSub) && p.price >= draftRange[0] && p.price <= draftRange[1]).length;
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
