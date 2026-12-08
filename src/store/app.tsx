@@ -10,7 +10,7 @@ import {
 import { toast } from "sonner";
 import { KEYS, read, uid, write } from "@/lib/storage";
 // import { SEED_REVIEWS, PRODUCTS } from "@/data/products";
-import { callBackendApi } from "@/lib/api-client";
+import { callBackendApi, resolveMediaUrl } from "@/lib/api-client";
 import type { Address, CartItem, Order, Review, User } from "@/types";
 import fallbackImg from "@/assets/jersey-1.jpg";
 
@@ -204,7 +204,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 productId: si.productId,
                 name: si.productName,
                 code: li?.code || "JF",
-                image: si.image || li?.image || fallbackImg,
+               image: resolveMediaUrl(si.image || li?.image) || fallbackImg,
                 unitPrice: unit,
                 printType: si.printType || "Sublimation Print",
                 printCategories: si.addOns || [],

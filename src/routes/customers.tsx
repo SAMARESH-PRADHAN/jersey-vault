@@ -6,8 +6,7 @@ import j1 from "@/assets/jersey-1.jpg";
 import j2 from "@/assets/jersey-2.jpg";
 import j3 from "@/assets/jersey-3.jpg";
 import { useEffect, useState } from "react";
-import { callBackendApi } from "@/lib/api-client";
-
+import { callBackendApi, resolveMediaUrl } from "@/lib/api-client";
 export const Route = createFileRoute("/customers")({
   head: () => ({
     meta: [
@@ -30,62 +29,7 @@ export const Route = createFileRoute("/customers")({
 });
 
 const STATIC_CUSTOMERS = [
-  // {
-  //   name: "Royal Cricket Academy",
-  //   city: "Kolkata",
-  //   type: "Cricket Jersey",
-  //   image: hero,
-  //   quote: "The full squad sizing arrived right, and the colours stayed exact.",
-  // },
-  // {
-  //   name: "City Striders Marathon Club",
-  //   city: "Bengaluru",
-  //   type: "Marathon Jersey",
-  //   image: j3,
-  //   quote: "Light enough for race day and unmistakable in every event photo.",
-  // },
-  // {
-  //   name: "Thunderbolts FC",
-  //   city: "Mumbai",
-  //   type: "Football Jersey",
-  //   image: j2,
-  //   quote: "The kit finally looks as professional as the football we want to play.",
-  // },
-  // {
-  //   name: "Ganesh Yuvak Mandal",
-  //   city: "Pune",
-  //   type: "Ganesh Puja Jersey",
-  //   image: j1,
-  //   quote: "Our volunteers looked united from setup morning through visarjan.",
-  // },
-  // {
-  //   name: "Metro Spikers",
-  //   city: "Chennai",
-  //   type: "Volleyball Jersey",
-  //   image: j1,
-  //   quote: "Flexible, breathable and sharp under the indoor court lights.",
-  // },
-  // {
-  //   name: "Rapid Raiders",
-  //   city: "Hyderabad",
-  //   type: "Kabaddi Jersey",
-  //   image: hero,
-  //   quote: "Strong seams, easy movement and a print that holds up to contact.",
-  // },
-  // {
-  //   name: "Sunrise Walkers",
-  //   city: "Bhubaneswar",
-  //   type: "Morning Walk Group",
-  //   image: j2,
-  //   quote: "Comfortable for every age in our group and easy to reorder.",
-  // },
-  // {
-  //   name: "Coastal Hoopers",
-  //   city: "Kochi",
-  //   type: "Basketball Jersey",
-  //   image: j3,
-  //   quote: "The bold numbers and relaxed fit gave us a real club identity.",
-  // },
+ 
 ];
 interface ShowcaseItem {
   id: string;
@@ -132,7 +76,7 @@ useEffect(() => {
         name: r.name,
         city: r.location,
         type: r.subCategory || r.category || "Team",
-        image: r.image,
+        image: resolveMediaUrl(r.image),
         productId: r.productId || undefined,
         quote: r.description,
       }));

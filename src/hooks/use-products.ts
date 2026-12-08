@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { callBackendApi } from "@/lib/api-client";
+import { callBackendApi, resolveMediaUrl } from "@/lib/api-client";
 import { PRODUCTS } from "@/data/products";
 import type { Product } from "@/types";
 
@@ -60,7 +60,10 @@ function mapBackendProduct(bp: any): Product {
 overview: bp.overview || bp.description || "",
 washCare: bp.washCare || bp.wash_care || "",
 designGuidelines: bp.designGuidelines || bp.design_guidelines || "",
-images: Array.isArray(bp.images) && bp.images.length > 0 ? bp.images : [bp.image || "/assets/jersey-1.jpg"],
+images:
+  Array.isArray(bp.images) && bp.images.length > 0
+    ? bp.images.map((u: string) => resolveMediaUrl(u))
+    : [resolveMediaUrl(bp.image) || "/assets/jersey-1.jpg"],
 rating: Number(bp.rating) || 0,  // see Problem 2 as well
     tag: bp.tag || undefined,
        isExclusiveTopWear: Boolean(bp.isExclusiveTopWear),
@@ -79,9 +82,14 @@ export function useLiveProducts(initialFallback = PRODUCTS) {
     const handler = (next: Product[]) => setProducts(next);
     listeners.add(handler);
 
-    const cached = readTimedCache<Product[]>(PRODUCTS_CACHE_KEY);
+        const cached = readTimedCache<Product[]>(PRODUCTS_CACHE_KEY);
     if (cached) {
-      setProducts(cached.data);
+      setProducts(
+        cached.data.map((p) => ({
+          ...p,
+          images: Array.isArray(p.images) ? p.images.map((u) => resolveMediaUrl(u)) : [],
+        })),
+      );
       if (cached.fresh) {
         return () => {
           listeners.delete(handler);
