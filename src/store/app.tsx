@@ -145,8 +145,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const refreshOrders = useCallback(async () => {
+ const refreshOrders = useCallback(async (opts?: { force?: boolean }) => {
     if (!user?.email) return;
+    const emailKey = user.email.toLowerCase();
+    const dataKey = `${KEYS.orders}_${emailKey}`;
+    const metaKey = `jf_orders_meta_${emailKey}`;
+
+    // Show cache immediately (hydrate already set state; this is for revalidate)
+    if (!opts?.force) {
+      try {
+        const serverMeta = await callBackendApi<{
+          count: number;
+          maxUpdatedAt: string | null;
+        }>("storefront.getCustomerOrdersMeta", {
+          email: user.email,
+          userId: user.id,
+        });
+        const cachedMeta = read<{ count?: number; maxUpdatedAt?: string | null }>(
+          metaKey,
+          {},
+        );
+        const cached = read<Order[]>(dataKey, []);
+        if (
+          cached.length > 0 &&
+          cachedMeta.count === serverMeta.count &&
+          cachedMeta.maxUpdatedAt === serverMeta.maxUpdatedAt
+        ) {
+          setOrders(cached);
+          return; // ← no full DB list fetch
+        }
+      } catch {
+        // continue to full fetch
+      }
+    }
+
     try {
       const serverOrders = await callBackendApi("storefront.getCustomerOrders", {
         email: user.email,
@@ -157,31 +189,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const mappedServer: Order[] = serverOrders.map((so: any) => {
             const matchedLocal = localOrders.find((lo) => lo.id === so.id);
 
-            // const items: CartItem[] = (so.items || []).map((si: any) => {
-            //   const li = matchedLocal?.items.find((x) => x.productId === si.productId);
-            //   const unit = Number(si.unitPrice) || 0;
-            //   return {
-            //     id: si.id,
-            //     productId: si.productId,
-            //     name: si.productName,
-            //     code: li?.code || "JF",
-            //     image: si.image || li?.image || fallbackImg,
-            //     unitPrice: unit,
-            //     printType: si.printType || "Sublimation Print",
-            //     printCategories: si.addOns || [],
-            //     sizes: [{ size: si.size, qty: si.quantity }],
-            //     rows: (si.names || []).map((name: string, idx: number) => ({
-            //       key: `r-${idx}`,
-            //       size: si.size,
-            //       name,
-            //       number: si.numbers?.[idx] || "",
-            //     })),
-            //     note: si.note || "",
-            //     totalQty: si.quantity,
-            //     lineTotal: li?.lineTotal ?? unit * si.quantity,
-            //     discountPct: Number(si.discountPct) || 0,
-            //   };
-            // });
+        
             const rawItems = so.items || [];
             const items: CartItem[] = rawItems.map((si: any) => {
               const li = matchedLocal?.items.find((x) => x.productId === si.productId);
@@ -258,6 +266,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
           // Store isolated per user email
           write(`${KEYS.orders}_${user.email.toLowerCase()}`, mappedServer);
+          write(dataKey, mappedServer);
+
+          // NEW: store meta for next visit
+          const maxUpdatedAt = serverOrders.reduce((max: string | null, so: any) => {
+            const t = so.updatedAt || so.createdAt || null;
+            if (!t) return max;
+            if (!max || new Date(t) > new Date(max)) return t;
+            return max;
+          }, null as string | null);
+          write(metaKey, {
+            count: mappedServer.length,
+            maxUpdatedAt,
+            fetchedAt: Date.now(),
+          });
+
           return mappedServer;
         });
       }
@@ -629,7 +652,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toast.success("Remaining 50% paid — your order is fully settled.");
 
       // Keep local cache + admin in sync
-      void refreshOrders();
+      if (user?.email) {
+  write(`jf_orders_meta_${user.email.toLowerCase()}`, {});
+}
+void refreshOrders({ force: true });
     } catch (err: any) {
       console.error(err);
       toast.error(err?.message || "Could not complete remaining payment. Please try again.");
