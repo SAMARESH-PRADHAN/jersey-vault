@@ -59,10 +59,12 @@ function Timeline({ index }: { index: number }) {
 
 function Orders() {
   const { orders, refreshOrders, payBalance, addReview, user } = useApp();
-  useEffect(() => {
-    if (user?.email) {
-      void refreshOrders();
-    }
+    useEffect(() => {
+    if (!user?.email) return;
+    void refreshOrders();
+    const onFocus = () => void refreshOrders(); // meta will skip if unchanged
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, [user?.email, refreshOrders]);
   const [review, setReview] = useState<{ order: Order; productId: string; name: string } | null>(
     null,
