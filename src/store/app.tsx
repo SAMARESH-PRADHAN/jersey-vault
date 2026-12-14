@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { openRazorpay, type RazorpayCheckoutSession } from "@/lib/razorpay";
 import { KEYS, read, uid, write } from "@/lib/storage";
 // import { SEED_REVIEWS, PRODUCTS } from "@/data/products";
 import { callBackendApi, resolveMediaUrl } from "@/lib/api-client";
@@ -119,7 +120,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setOrders([]);
     }
 
-      const stored = read<Review[]>(KEYS.reviews, []);
+    const stored = read<Review[]>(KEYS.reviews, []);
     setReviews(stored);
     setReady(true);
 
@@ -145,151 +146,153 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
- const refreshOrders = useCallback(async (opts?: { force?: boolean }) => {
-    if (!user?.email) return;
-    const emailKey = user.email.toLowerCase();
-    const dataKey = `${KEYS.orders}_${emailKey}`;
-    const metaKey = `jf_orders_meta_${emailKey}`;
+  const refreshOrders = useCallback(
+    async (opts?: { force?: boolean }) => {
+      if (!user?.email) return;
+      const emailKey = user.email.toLowerCase();
+      const dataKey = `${KEYS.orders}_${emailKey}`;
+      const metaKey = `jf_orders_meta_${emailKey}`;
 
-    // Show cache immediately (hydrate already set state; this is for revalidate)
-    if (!opts?.force) {
+      // Show cache immediately (hydrate already set state; this is for revalidate)
+      if (!opts?.force) {
+        try {
+          const serverMeta = await callBackendApi<{
+            count: number;
+            maxUpdatedAt: string | null;
+          }>("storefront.getCustomerOrdersMeta", {
+            email: user.email,
+            userId: user.id,
+          });
+          const cachedMeta = read<{ count?: number; maxUpdatedAt?: string | null }>(metaKey, {});
+          const cached = read<Order[]>(dataKey, []);
+          if (
+            cached.length > 0 &&
+            cachedMeta.count === serverMeta.count &&
+            cachedMeta.maxUpdatedAt === serverMeta.maxUpdatedAt
+          ) {
+            setOrders(cached);
+            return; // ← no full DB list fetch
+          }
+        } catch {
+          // continue to full fetch
+        }
+      }
+
       try {
-        const serverMeta = await callBackendApi<{
-          count: number;
-          maxUpdatedAt: string | null;
-        }>("storefront.getCustomerOrdersMeta", {
+        const serverOrders = await callBackendApi("storefront.getCustomerOrders", {
           email: user.email,
           userId: user.id,
         });
-        const cachedMeta = read<{ count?: number; maxUpdatedAt?: string | null }>(
-          metaKey,
-          {},
-        );
-        const cached = read<Order[]>(dataKey, []);
-        if (
-          cached.length > 0 &&
-          cachedMeta.count === serverMeta.count &&
-          cachedMeta.maxUpdatedAt === serverMeta.maxUpdatedAt
-        ) {
-          setOrders(cached);
-          return; // ← no full DB list fetch
-        }
-      } catch {
-        // continue to full fetch
-      }
-    }
+        if (Array.isArray(serverOrders)) {
+          setOrders((localOrders) => {
+            const mappedServer: Order[] = serverOrders.map((so: any) => {
+              const matchedLocal = localOrders.find((lo) => lo.id === so.id);
 
-    try {
-      const serverOrders = await callBackendApi("storefront.getCustomerOrders", {
-        email: user.email,
-        userId: user.id,
-      });
-      if (Array.isArray(serverOrders)) {
-        setOrders((localOrders) => {
-          const mappedServer: Order[] = serverOrders.map((so: any) => {
-            const matchedLocal = localOrders.find((lo) => lo.id === so.id);
+              const rawItems = so.items || [];
+              const items: CartItem[] = rawItems.map((si: any) => {
+                const li = matchedLocal?.items.find((x) => x.productId === si.productId);
+                const qty = Number(si.quantity) || 0;
+                const unit = Number(si.unitPrice) || 0; // server unitPrice = product price only
+                const pct = Number(si.discountPct) || 0;
 
-        
-            const rawItems = so.items || [];
-            const items: CartItem[] = rawItems.map((si: any) => {
-              const li = matchedLocal?.items.find((x) => x.productId === si.productId);
-              const qty = Number(si.quantity) || 0;
-              const unit = Number(si.unitPrice) || 0; // server unitPrice = product price only
-              const pct = Number(si.discountPct) || 0;
+                const productSubtotal = li?.productSubtotal ?? unit * qty;
+                const discountAmount =
+                  li?.discountAmount ?? Math.round((productSubtotal * pct) / 100);
+                // print charge isn't stored per item on the server, but for a single-item order
+                // it equals order.subtotal − product subtotal
+                const printTotal =
+                  li?.printTotal ??
+                  (rawItems.length === 1 ? Math.max(0, Number(so.subtotal) - productSubtotal) : 0);
+                const lineTotal = li?.lineTotal ?? productSubtotal - discountAmount + printTotal;
 
-              const productSubtotal = li?.productSubtotal ?? unit * qty;
-              const discountAmount =
-                li?.discountAmount ?? Math.round((productSubtotal * pct) / 100);
-              // print charge isn't stored per item on the server, but for a single-item order
-              // it equals order.subtotal − product subtotal
-              const printTotal =
-                li?.printTotal ??
-                (rawItems.length === 1 ? Math.max(0, Number(so.subtotal) - productSubtotal) : 0);
-              const lineTotal = li?.lineTotal ?? productSubtotal - discountAmount + printTotal;
+                return {
+                  id: si.id,
+                  productId: si.productId,
+                  name: si.productName,
+                  code: li?.code || "JF",
+                  image: resolveMediaUrl(si.image || li?.image) || fallbackImg,
+                  unitPrice: unit,
+                  printType: si.printType || "Sublimation Print",
+                  printCategories: si.addOns || [],
+                  sizes: [{ size: si.size, qty }],
+                  rows: (si.names || []).map((name: string, idx: number) => ({
+                    key: `r-${idx}`,
+                    size: si.size,
+                    name,
+                    number: si.numbers?.[idx] || "",
+                  })),
+                  note: si.note || "",
+                  totalQty: qty,
+                  lineTotal,
+                  discountPct: pct,
+                  productSubtotal,
+                  discountAmount,
+                  printTotal,
+                  perPiece: qty ? Math.round(lineTotal / qty) : 0,
+                };
+              });
 
               return {
-                id: si.id,
-                productId: si.productId,
-                name: si.productName,
-                code: li?.code || "JF",
-               image: resolveMediaUrl(si.image || li?.image) || fallbackImg,
-                unitPrice: unit,
-                printType: si.printType || "Sublimation Print",
-                printCategories: si.addOns || [],
-                sizes: [{ size: si.size, qty }],
-                rows: (si.names || []).map((name: string, idx: number) => ({
-                  key: `r-${idx}`,
-                  size: si.size,
-                  name,
-                  number: si.numbers?.[idx] || "",
-                })),
-                note: si.note || "",
-                totalQty: qty,
-                lineTotal,
-                discountPct: pct,
-                productSubtotal,
-                discountAmount,
-                printTotal,
-                perPiece: qty ? Math.round(lineTotal / qty) : 0,
+                id: so.id,
+                date: so.createdAt || new Date().toISOString(),
+                items: items.length > 0 ? items : matchedLocal?.items || [],
+                address: {
+                  id: matchedLocal?.address.id ?? "adr",
+                  name: so.customerName,
+                  phone: so.customerPhone,
+                  house: so.address?.line ?? "",
+                  city: so.address?.city ?? "",
+                  state: so.address?.state ?? "India",
+                  pincode: so.address?.pincode ?? "",
+                  isDefault: true,
+                  ...(so.address?.company ? { company: so.address.company } : {}),
+                  ...(so.address?.gstin ? { gstin: so.address.gstin } : {}),
+                },
+                payment: so.paymentMethod,
+                payMode: so.payMode,
+                amountPaid: so.amountPaid,
+                balancePaid: so.balancePaid === 0,
+                subtotal: so.subtotal,
+                discount: so.discount,
+                coupon: so.coupon || undefined,
+                gst: so.gst,
+                total: so.total,
+                statusIndex: so.statusIndex ?? 0,
+                reviewedProducts: matchedLocal?.reviewedProducts || [],
               };
             });
 
-            return {
-              id: so.id,
-              date: so.createdAt || new Date().toISOString(),
-              items: items.length > 0 ? items : matchedLocal?.items || [],
-              address: {
-                id: matchedLocal?.address.id ?? "adr",
-                name: so.customerName,
-                phone: so.customerPhone,
-                house: so.address?.line ?? "",
-                city: so.address?.city ?? "",
-                state: so.address?.state ?? "India",
-                pincode: so.address?.pincode ?? "",
-                isDefault: true,
-                ...(so.address?.company ? { company: so.address.company } : {}),
-                ...(so.address?.gstin ? { gstin: so.address.gstin } : {}),
+            // Store isolated per user email
+            write(`${KEYS.orders}_${user.email.toLowerCase()}`, mappedServer);
+            write(dataKey, mappedServer);
+
+            // NEW: store meta for next visit
+            const maxUpdatedAt = serverOrders.reduce(
+              (max: string | null, so: any) => {
+                const t = so.updatedAt || so.createdAt || null;
+                if (!t) return max;
+                if (!max || new Date(t) > new Date(max)) return t;
+                return max;
               },
-              payment: so.paymentMethod,
-              payMode: so.payMode,
-              amountPaid: so.amountPaid,
-              balancePaid: so.balancePaid === 0,
-              subtotal: so.subtotal,
-              discount: so.discount,
-              coupon: so.coupon || undefined,
-              gst: so.gst,
-              total: so.total,
-              statusIndex: so.statusIndex ?? 0,
-              reviewedProducts: matchedLocal?.reviewedProducts || [],
-            };
+              null as string | null,
+            );
+            write(metaKey, {
+              count: mappedServer.length,
+              maxUpdatedAt,
+              fetchedAt: Date.now(),
+            });
+
+            return mappedServer;
           });
-
-          // Store isolated per user email
-          write(`${KEYS.orders}_${user.email.toLowerCase()}`, mappedServer);
-          write(dataKey, mappedServer);
-
-          // NEW: store meta for next visit
-          const maxUpdatedAt = serverOrders.reduce((max: string | null, so: any) => {
-            const t = so.updatedAt || so.createdAt || null;
-            if (!t) return max;
-            if (!max || new Date(t) > new Date(max)) return t;
-            return max;
-          }, null as string | null);
-          write(metaKey, {
-            count: mappedServer.length,
-            maxUpdatedAt,
-            fetchedAt: Date.now(),
-          });
-
-          return mappedServer;
-        });
+        }
+      } catch (err) {
+        console.warn("Could not sync customer orders from backend:", err);
       }
-    } catch (err) {
-      console.warn("Could not sync customer orders from backend:", err);
-    }
-  }, [user?.email, user?.id]);
+    },
+    [user?.email, user?.id],
+  );
 
-    // Orders are fetched only when opening /profile/orders (no global 5s polling).
+  // Orders are fetched only when opening /profile/orders (no global 5s polling).
 
   /* ---------------- auth ---------------- */
   const signup: AppState["signup"] = async (d) => {
@@ -563,49 +566,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
         names: i.rows?.filter((r) => r.name).map((r) => r.name) || [],
         numbers: i.rows?.filter((r) => r.number).map((r) => r.number) || [],
         note: i.note || "",
-             logoFileUrl: i.logo || undefined,
+        logoFileUrl: i.logo || undefined,
         rosterFileUrl: i.rosterFile?.dataUrl || undefined,
         rosterFileName: i.rosterName || undefined,
         sizeBreakdown,
       };
     });
- 
-    // Post to Admin Studio Backend
+
+    // Online payment via Razorpay. The backend prices the cart, opens a Razorpay order,
+    // and creates the shop order ONLY after it has verified the payment.
+    let paidWith = payment;
     try {
-      const serverResult = await callBackendApi("storefront.createOrder", {
-        cart: backendCartItems,
-        customer: {
-          id: user?.id,
-          name: user?.name || "Customer", // account name only
-          email: user?.email || "customer@example.com",
-          phone: user?.phone || address.phone || "", // prefer account phone
-          city: address.city || "Odisha",
+      const session = await callBackendApi<RazorpayCheckoutSession>(
+        "storefront.payments.createCheckout",
+        {
+          cart: backendCartItems,
+          customer: {
+            id: user?.id,
+            name: user?.name || "Customer", // account name only
+            email: user?.email || "customer@example.com",
+            phone: user?.phone || address.phone || "", // prefer account phone
+            city: address.city || "Odisha",
+          },
+          address: {
+            line: address.house || "Address Line",
+            city: address.city,
+            state: address.state || "India",
+            pincode: address.pincode,
+            company: address.company || undefined,
+            gstin: address.gstin || undefined,
+          },
+          payMode,
+          couponCode: coupon?.code || undefined,
         },
-        address: {
-          line: address.house || "Address Line",
-          city: address.city,
-          state: address.state || "India",
-          pincode: address.pincode,
-          company: address.company || undefined,
-          gstin: address.gstin || undefined,
-        },
+      );
 
-        paymentMethod:
-          payment === "Cash on Delivery"
-            ? "COD"
-            : payment === "Card"
-              ? "Card"
-              : payment === "Net Banking"
-                ? "Net Banking"
-                : "UPI",
-        payMode,
-        couponCode: coupon?.code || undefined,
-      });
+      const paid = await openRazorpay(session, advance ? "50% advance payment" : "Order payment");
 
-      const createdId = serverResult?.order?.id ?? serverResult?.id;
-      if (createdId) {
-        orderId = createdId;
+      const serverResult = await callBackendApi("storefront.payments.verify", paid);
+      if (serverResult?.pending) {
+        toast.success("Payment received. Your order will appear in My Orders shortly.");
       }
+      const createdId = serverResult?.order?.id;
+      if (createdId) orderId = createdId;
+      if (serverResult?.order?.paymentMethod) paidWith = serverResult.order.paymentMethod;
     } catch (err: any) {
       toast.error(err?.message || "Could not place your order. Please try again.");
       throw err;
@@ -616,7 +620,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       date: new Date().toISOString(),
       items: cart,
       address,
-      payment,
+      payment: paidWith,
       payMode,
       amountPaid: advance ? Math.round(totals.total / 2) : totals.total,
       balancePaid: !advance,
@@ -635,16 +639,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return order;
   };
 
-  // const payBalance = (id: string) => {
-  //   setOrders((list) =>
-  //     list.map((o) => (o.id === id ? { ...o, balancePaid: true, amountPaid: o.total } : o)),
-  //   );
-  //   toast.success("Remaining 50% paid — your order is fully settled.");
-  // };
-
-  const payBalance = async (id: string) => {
+    const payBalance = async (id: string) => {
     try {
-      await callBackendApi("storefront.payBalance", { orderId: id });
+      // Remaining 50% is paid online via Razorpay; the backend reads the amount from the order.
+      const session = await callBackendApi<RazorpayCheckoutSession>(
+        "storefront.payments.createBalanceCheckout",
+        { orderId: id, email: user?.email },
+      );
+      const paid = await openRazorpay(session, `Remaining 50% for ${id}`);
+      await callBackendApi("storefront.payments.verify", paid);
 
       setOrders((list) =>
         list.map((o) => (o.id === id ? { ...o, balancePaid: true, amountPaid: o.total } : o)),
