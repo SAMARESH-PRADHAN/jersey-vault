@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Banknote, Building2, CheckCircle2, CreditCard, Loader2, Smartphone } from "lucide-react";
-import { Button, Card, Input } from "@/components/ui/kit";
+import { Building2, CheckCircle2, CreditCard, Loader2, ShieldCheck, Smartphone } from "lucide-react";
+import { Button, Card } from "@/components/ui/kit";
 import { RequireAuth } from "@/components/RequireAuth";
 import { AddressForm } from "@/routes/profile.address";
 import { getProduct } from "@/data/products";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/checkout")({
       { title: "Checkout — Jersey Fit" },
       { name: "description", content: "Confirm your address, choose a payment method and place your custom jersey order." },
       { property: "og:title", content: "Checkout — Jersey Fit" },
-      { property: "og:description", content: "Secure demo checkout for custom jersey orders." },
+      { property: "og:description", content: "Secure online checkout for custom jersey orders." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -31,11 +31,12 @@ export const Route = createFileRoute("/checkout")({
 });
 
 const STEPS = ["Address", "Payment", "Confirm"] as const;
+// Online payment only (Razorpay). No Cash on Delivery, no EMI / Pay Later.
+// The customer picks UPI, Card or Net Banking inside the secure Razorpay window.
 const METHODS = [
-  { id: "UPI", label: "UPI", Icon: Smartphone, hint: "Pay via any UPI app" },
+  { id: "UPI", label: "UPI", Icon: Smartphone, hint: "Any UPI app" },
   { id: "Card", label: "Card", Icon: CreditCard, hint: "Credit / debit card" },
   { id: "Net Banking", label: "Net Banking", Icon: Building2, hint: "All major banks" },
-  { id: "Cash on Delivery", label: "Cash on Delivery", Icon: Banknote, hint: "Pay when it arrives" },
 ];
 
 function Checkout() {
@@ -44,10 +45,7 @@ function Checkout() {
   const [step, setStep] = useState(0);
   const [addrId, setAddrId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [method, setMethod] = useState<string>("UPI");
   const [payMode, setPayMode] = useState<"full" | "advance">("full");
-  const [pay, setPay] = useState({ upi: "", card: "", expiry: "", cvv: "", bank: "HDFC Bank" });
-  const [payErrors, setPayErrors] = useState<Record<string, string>>({});
   const [processing, setProcessing] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
 const liveProducts = useLiveProducts();
@@ -78,32 +76,19 @@ const hasCustom = cart.some((i) => {
   const dueNow = payMode === "advance" ? Math.round(totals.total / 2) : totals.total;
   const balance = totals.total - dueNow;
 
-  const validatePayment = () => {
-    const e: Record<string, string> = {};
-    if (method === "UPI" && !/^[\w.\-]{2,}@[a-z]{2,}$/i.test(pay.upi)) e["upi"] = "Enter a valid UPI ID (name@bank).";
-    if (method === "Card") {
-      if (pay.card.replace(/\s/g, "").length !== 16) e["card"] = "Card number must be 16 digits.";
-      if (!/^\d{2}\/\d{2}$/.test(pay.expiry)) e["expiry"] = "Use MM/YY.";
-      if (!/^\d{3}$/.test(pay.cvv)) e["cvv"] = "CVV must be 3 digits.";
-    }
-    setPayErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
-  const confirm = () => {
-    if (!address) return;
+  const confirm = async () => {
+    if (!address || processing) return;
     setProcessing(true);
-    // Sync order to database & update state
-    setTimeout(async () => {
-      try {
-        const order = await placeOrder(address, method, payMode);
-        setProcessing(false);
-        setSuccess(order.id);
-        setTimeout(() => navigate({ to: "/profile/orders" }), 3000);
-      } catch (err: any) {
-        setProcessing(false);
-      }
-    }, 1800);
+    try {
+      // Opens Razorpay; resolves only after the backend has verified the payment.
+      const order = await placeOrder(address, "Razorpay", hasCustom ? payMode : "full");
+      setSuccess(order.id);
+      setTimeout(() => navigate({ to: "/profile/orders" }), 3000);
+    } catch {
+      // placeOrder already showed the error toast (cancelled / failed / not verified)
+    } finally {
+      setProcessing(false);
+    }
   };
 
   return (
@@ -180,52 +165,26 @@ const hasCustom = cart.some((i) => {
                   </div>
                 </fieldset>
               ) : null}
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {METHODS.map(({ id, label, Icon, hint }) => (
-                  <label key={id} className={`cursor-pointer rounded-xl border-2 p-4 ${method === id ? "border-primary bg-primary/10" : "border-border"}`}>
-                    <input type="radio" name="pay" checked={method === id} onChange={() => { setMethod(id); setPayErrors({}); }} className="sr-only" />
-                    <span className="flex items-center gap-2 text-sm font-extrabold"><Icon className="h-4 w-4 text-lime" /> {label}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>
-                  </label>
-                ))}
-              </div>
-
-              <div className="mt-5 space-y-3">
-                {method === "UPI" ? (
-                  <Input label="UPI ID" placeholder="player@okhdfcbank" value={pay.upi} error={payErrors["upi"]}
-                    onChange={(e) => setPay({ ...pay, upi: e.target.value })} />
-                ) : null}
-                {method === "Card" ? (
-                  <>
-                    <Input label="Card number" placeholder="4111 1111 1111 1111" inputMode="numeric" value={pay.card} error={payErrors["card"]}
-                      onChange={(e) => setPay({ ...pay, card: e.target.value })} />
-                    <div className="grid grid-cols-2 gap-3">
-                      <Input label="Expiry (MM/YY)" placeholder="08/29" value={pay.expiry} error={payErrors["expiry"]}
-                        onChange={(e) => setPay({ ...pay, expiry: e.target.value })} />
-                      <Input label="CVV" type="password" maxLength={3} value={pay.cvv} error={payErrors["cvv"]}
-                        onChange={(e) => setPay({ ...pay, cvv: e.target.value })} />
+              <div className="mt-4 rounded-xl border border-border bg-surface/60 p-4">
+                <p className="flex items-center gap-2 text-sm font-extrabold">
+                  <ShieldCheck className="h-4 w-4 text-lime" /> 100% secure online payment by Razorpay
+                </p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                  {METHODS.map(({ id, label, Icon, hint }) => (
+                    <div key={id} className="rounded-lg border border-border p-3">
+                      <span className="flex items-center gap-2 text-sm font-extrabold"><Icon className="h-4 w-4 text-lime" /> {label}</span>
+                      <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>
                     </div>
-                  </>
-                ) : null}
-                {method === "Net Banking" ? (
-                  <div>
-                    <label htmlFor="bank" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Select bank</label>
-                    <select id="bank" value={pay.bank} onChange={(e) => setPay({ ...pay, bank: e.target.value })}
-                      className="h-11 w-full rounded-xl border border-input bg-background/60 px-3 text-sm">
-                      {["HDFC Bank", "ICICI Bank", "State Bank of India", "Axis Bank", "Kotak Mahindra"].map((b) => <option key={b}>{b}</option>)}
-                    </select>
-                  </div>
-                ) : null}
-                {method === "Cash on Delivery" ? (
-                  <p className="rounded-xl border border-border bg-surface/60 p-4 text-sm text-muted-foreground">
-                    Pay {inr(totals.total)} in cash when your kit is delivered. A ₹0 handling fee applies on demo orders.
-                  </p>
-                ) : null}
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  You choose UPI, Card or Net Banking in the Razorpay window. Cash on Delivery and EMI are not available.
+                </p>
               </div>
 
               <div className="mt-6 flex gap-3">
                 <Button variant="outline" onClick={() => setStep(0)}>Back</Button>
-                <Button className="flex-1" size="lg" onClick={() => validatePayment() && setStep(2)}>Review order</Button>
+                <Button className="flex-1" size="lg" onClick={() => setStep(2)}>Review order</Button>
               </div>
             </Card>
           ) : null}
@@ -239,7 +198,7 @@ const hasCustom = cart.some((i) => {
                 <p className="mt-1 text-sm font-extrabold">{address?.name} · {address?.phone}</p>
                 <p className="text-sm text-muted-foreground">{address?.house}, {address?.city}, {address?.state} — {address?.pincode}</p>
                 <p className="mt-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">Paying with</p>
-                <p className="text-sm font-extrabold">{method}</p>
+                <p className="text-sm font-extrabold">Online · UPI / Card / Net Banking (Razorpay)</p>
                 <p className="mt-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">Payable now</p>
                 <p className="text-sm font-extrabold">
                   {inr(dueNow)}{payMode === "advance" ? ` · Balance ${inr(balance)} on dispatch` : " · Full payment"}
@@ -262,7 +221,7 @@ const hasCustom = cart.some((i) => {
               <div className="mt-6 flex gap-3">
                 <Button variant="outline" onClick={() => setStep(1)} disabled={processing}>Back</Button>
                 <Button className="flex-1" size="lg" variant="lime" onClick={confirm} disabled={processing}>
-                  {processing ? <><Loader2 className="h-4 w-4 animate-spin" /> Processing payment…</> : `Pay ${inr(dueNow)}${payMode === "advance" ? " (50% Advance)" : ""}`}
+                  {processing ? <><Loader2 className="h-4 w-4 animate-spin" /> Waiting for payment…</> : `Pay ${inr(dueNow)}${payMode === "advance" ? " (50% Advance)" : ""}`}
                 </Button>
               </div>
             </Card>
