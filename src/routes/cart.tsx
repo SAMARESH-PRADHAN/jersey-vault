@@ -11,12 +11,12 @@ import { ItemPreview } from "@/components/ItemPreview";
 export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
-      { title: "Your Cart — Jersey Fit" },
+      { title: "Your Cart — Jersifit" },
       {
         name: "description",
         content: "Review your custom jersey order, apply a coupon and see GST before checkout.",
       },
-      { property: "og:title", content: "Your Cart — Jersey Fit" },
+      { property: "og:title", content: "Your Cart — Jersifit" },
       { property: "og:description", content: "Custom jersey cart with coupons and GST breakdown." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -195,7 +195,7 @@ function CartPage() {
                   id="coupon"
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="JERSEY100"
+                  placeholder=""
                   className="h-11 w-full rounded-xl border border-input bg-background/60 px-4 text-sm"
                 />
                 <Button

@@ -106,7 +106,7 @@ export function AuthModal() {
   };
 
   return (
-    <Modal open={authOpen} onClose={closeAuth} title={tab === "login" ? "Welcome back" : "Join Jersey Fit"}>
+    <Modal open={authOpen} onClose={closeAuth} title={tab === "login" ? "Welcome back" : "Join Jersifit"}>
       <div className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-background/70 p-1">
         {(["login", "signup"] as Tab[]).map((t) => (
           <button

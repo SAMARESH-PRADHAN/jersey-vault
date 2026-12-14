@@ -9,9 +9,9 @@ import type { Address } from "@/types";
 export const Route = createFileRoute("/profile/address")({
   head: () => ({
     meta: [
-      { title: "My Addresses — Jersey Fit" },
-      { name: "description", content: "Manage your saved delivery addresses for Jersey Fit orders." },
-      { property: "og:title", content: "My Addresses — Jersey Fit" },
+      { title: "My Addresses — Jersifit" },
+      { name: "description", content: "Manage your saved delivery addresses for Jersifit orders." },
+      { property: "og:title", content: "My Addresses — Jersifit" },
       { property: "og:description", content: "Add, edit and set a default delivery address." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

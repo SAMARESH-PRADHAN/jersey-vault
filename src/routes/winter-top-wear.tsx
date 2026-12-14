@@ -23,9 +23,9 @@ export const Route = createFileRoute("/winter-top-wear")({
   },
   head: () => ({
     meta: [
-      { title: "Winter Top Wear — Hoodies, Sweatshirts & Oversized Tees | Jersey Fit" },
-      { name: "description", content: "Shop Jersey Fit's winter top wear: heavyweight fleece hoodies, French terry sweatshirts and oversized tees. Ready-to-wear, no customisation, ships across India." },
-      { property: "og:title", content: "Winter Top Wear — Jersey Fit" },
+      { title: "Winter Top Wear — Hoodies, Sweatshirts & Oversized Tees | Jersifit" },
+      { name: "description", content: "Shop Jersifit's winter top wear: heavyweight fleece hoodies, French terry sweatshirts and oversized tees. Ready-to-wear, no customisation, ships across India." },
+      { property: "og:title", content: "Winter Top Wear — Jersifit" },
       { property: "og:description", content: "Heavyweight hoodies, sweatshirts and oversized tees for cold mornings and winter training." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -215,7 +215,7 @@ function WinterFilterSheet({ products, initialSub, range, sort, onClose, onApply
               <Dialog.Title className="text-2xl">Filter & Sort</Dialog.Title>
               <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close filters"><X className="h-5 w-5" /></Button>
             </div>
-            <div className="min-h-0 space-y-6 overflow-y-auto overscroll-contain px-5 py-5">
+           <div className="jf-scroll min-h-0 space-y-6 overflow-y-auto overscroll-contain px-5 py-5">
               <fieldset>
                 <legend className="mb-3 text-xs font-bold uppercase text-muted-foreground">Subcategory</legend>
                 <div className="flex flex-wrap gap-2">

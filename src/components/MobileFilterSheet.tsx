@@ -49,7 +49,7 @@ export function MobileFilterSheet({ initial, onClose, onApply, products = PRODUC
               <Dialog.Title className="text-2xl">Filter & Sort</Dialog.Title>
               <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close filters"><X className="h-5 w-5" /></Button>
             </div>
-            <div className="min-h-0 space-y-6 overflow-y-auto overscroll-contain px-5 py-5">
+          <div className="jf-scroll min-h-0 space-y-6 overflow-y-auto overscroll-contain px-5 py-5">
               {isTopWear ? null : (
                 <fieldset>
                   <legend className="mb-3 text-xs font-bold uppercase text-muted-foreground">Category</legend>

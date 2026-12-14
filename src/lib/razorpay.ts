@@ -53,7 +53,7 @@ export async function openRazorpay(
       order_id: session.razorpayOrderId,
       amount: session.amount,
       currency: session.currency,
-      name: "Jersey Fit",
+      name: "Jersifit",
       description,
       prefill: session.prefill,
       theme: { color: "#0f172a" },

@@ -76,9 +76,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Jersey Fit — Custom Sports Jerseys" },
+      { title: "Jersifit — Custom Sports Jerseys" },
       { name: "description", content: "Custom printed sports jerseys for clubs, schools and squads." },
-      { property: "og:site_name", content: "Jersey Fit" },
+      { property: "og:site_name", content: "Jersifit" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

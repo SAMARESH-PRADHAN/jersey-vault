@@ -10,16 +10,16 @@ import { callBackendApi, resolveMediaUrl } from "@/lib/api-client";
 export const Route = createFileRoute("/customers")({
   head: () => ({
     meta: [
-      { title: "Our Customers — Teams Wearing Jersey Fit" },
+      { title: "Our Customers — Teams Wearing Jersifit" },
       {
         name: "description",
         content:
-          "Meet the clubs, academies, runners and community groups wearing custom Jersey Fit kits.",
+          "Meet the clubs, academies, runners and community groups wearing custom Jersifit kits.",
       },
-      { property: "og:title", content: "Our Customers — Jersey Fit" },
+      { property: "og:title", content: "Our Customers — Jersifit" },
       {
         property: "og:description",
-        content: "A gallery of teams and communities wearing Jersey Fit.",
+        content: "A gallery of teams and communities wearing Jersifit.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -110,7 +110,7 @@ useEffect(() => {
       <section className="relative min-h-[360px] overflow-hidden border-b border-border">
         <img
           src={j2}
-          alt="Custom Jersey Fit teamwear"
+          alt="Custom Jersifit teamwear"
           width={1600}
           height={900}
           className="absolute inset-0 h-full w-full object-cover"
@@ -134,7 +134,7 @@ useEffect(() => {
         <SectionTitle
           kicker="Team Gallery"
           title="Worn with pride"
-          sub="Teams, clubs and communities wearing Jersey Fit."
+          sub="Teams, clubs and communities wearing Jersifit."
         />
         <div className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((customer, index) => (

@@ -236,7 +236,7 @@ function ProductDetail() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "JerseyFit-Team-Roster-Template.csv";
+    link.download = "Jersifit-Team-Roster-Template.csv";
     link.click();
     URL.revokeObjectURL(url);
   };

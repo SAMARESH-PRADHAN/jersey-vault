@@ -18,9 +18,9 @@ const PREMIUM = PRODUCTS.filter((p) => p.category === "custom-premium");
 export const Route = createFileRoute("/premium-collection")({
   head: () => ({
     meta: [
-      { title: "Custom Premium Collection — Premium Fabrics, Fully Customisable | Jersey Fit" },
-      { name: "description", content: "Jersey Fit's premium custom collection: heavyweight interlock and luxe mesh jerseys with sublimation, DTF, names, numbers and logo printing. MOQ 5 pieces." },
-      { property: "og:title", content: "Custom Premium Collection — Jersey Fit" },
+      { title: "Custom Premium Collection — Premium Fabrics, Fully Customisable | Jersifit" },
+      { name: "description", content: "Jersifit's premium custom collection: heavyweight interlock and luxe mesh jerseys with sublimation, DTF, names, numbers and logo printing. MOQ 5 pieces." },
+      { property: "og:title", content: "Custom Premium Collection — Jersifit" },
       { property: "og:description", content: "Premium fabrics with full customisation — sublimation, DTF, names, numbers and your logo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
