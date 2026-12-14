@@ -20,7 +20,7 @@ export const CATEGORIES: { slug: CategorySlug; label: string; image: string; des
 
 export const TOP_WEAR_CATEGORY = {
   slug: "top-wear" as const,
-  label: "Jersey Fit Top Wear",
+  label: "Jersifit Top Wear",
   image: hero,
   description: "Exclusive ready-to-wear drops. No customisation, maximum three pieces per order.",
 };

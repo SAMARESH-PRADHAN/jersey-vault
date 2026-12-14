@@ -7,9 +7,9 @@ import jersey from "@/assets/jersey-1.jpg";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About Jersey Fit — Crafted for Champions" },
+      { title: "About Jersifit — Crafted for Champions" },
       { name: "description", content: "Meet the Tirupur team designing, printing and stitching custom sports jerseys for clubs and communities across India." },
-      { property: "og:title", content: "About Jersey Fit — Crafted for Champions" },
+      { property: "og:title", content: "About Jersifit — Crafted for Champions" },
       { property: "og:description", content: "In-house jersey manufacturing, dependable colour and precise team sizing." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -29,11 +29,11 @@ function AboutPage() {
   return (
     <div>
       <section className="relative min-h-[420px] overflow-hidden border-b border-border">
-        <img src={hero} alt="Jersey Fit custom jersey production" width={1600} height={900} className="absolute inset-0 h-full w-full object-cover" />
+        <img src={hero} alt="Jersifit custom jersey production" width={1600} height={900} className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-background/70" />
         <div className="shell relative flex min-h-[420px] items-end py-14 sm:py-20">
           <div className="max-w-3xl">
-            <span className="text-xs font-extrabold uppercase tracking-[0.25em] text-lime">About Jersey Fit</span>
+            <span className="text-xs font-extrabold uppercase tracking-[0.25em] text-lime">About Jersifit</span>
             <h1 className="mt-3 text-5xl sm:text-7xl">Crafted for <span className="text-gradient">Champions</span></h1>
             <p className="mt-5 max-w-2xl text-sm text-foreground/80 sm:text-lg">We turn team identity into dependable performance wear, made by one accountable team in Tirupur.</p>
           </div>
@@ -41,11 +41,11 @@ function AboutPage() {
       </section>
 
       <section className="shell grid items-center gap-10 py-20 lg:grid-cols-2">
-        <img src={jersey} alt="A Jersey Fit sports jersey" loading="lazy" width={1024} height={1024} className="aspect-4/3 w-full rounded-2xl border border-border object-cover" />
+        <img src={jersey} alt="A Jersifit sports jersey" loading="lazy" width={1024} height={1024} className="aspect-4/3 w-full rounded-2xl border border-border object-cover" />
         <div>
           <span className="text-xs font-extrabold uppercase tracking-[0.25em] text-lime">Who We Are</span>
           <h2 className="mt-3 text-3xl sm:text-5xl">One team behind every team</h2>
-          <p className="mt-5 text-sm text-muted-foreground sm:text-base">Jersey Fit began with one sublimation press in Tirupur in 2016. Today, our designers, print specialists, cutters and stitchers work together to make kits for sports clubs, schools, academies, companies and community groups.</p>
+          <p className="mt-5 text-sm text-muted-foreground sm:text-base">Jersifit began with one sublimation press in Tirupur in 2016. Today, our designers, print specialists, cutters and stitchers work together to make kits for sports clubs, schools, academies, companies and community groups.</p>
           <p className="mt-4 text-sm text-muted-foreground sm:text-base">Keeping production in-house gives us control over colour, fabric weight, print registration and fit—from the first digital proof to the final quality check.</p>
         </div>
       </section>

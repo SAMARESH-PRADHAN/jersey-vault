@@ -14,9 +14,9 @@ import type { Address } from "@/types";
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
-      { title: "Checkout — Jersey Fit" },
+      { title: "Checkout — Jersifit" },
       { name: "description", content: "Confirm your address, choose a payment method and place your custom jersey order." },
-      { property: "og:title", content: "Checkout — Jersey Fit" },
+      { property: "og:title", content: "Checkout — Jersifit" },
       { property: "og:description", content: "Secure online checkout for custom jersey orders." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

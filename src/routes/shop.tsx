@@ -23,9 +23,9 @@ export const Route = createFileRoute("/shop")({
   },
   head: () => ({
     meta: [
-      { title: "Shop Custom Jerseys — All Over, Front & Back Print | Jersey Fit" },
+      { title: "Shop Custom Jerseys — All Over, Front & Back Print | Jersifit" },
       { name: "description", content: "Browse all over print, front print and back print sports jerseys. Filter by price, sort and customise with names, numbers and logos." },
-      { property: "og:title", content: "Shop Custom Jerseys — Jersey Fit" },
+      { property: "og:title", content: "Shop Custom Jerseys — Jersifit" },
       { property: "og:description", content: "All over print, front print and back print jerseys with live customisation." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

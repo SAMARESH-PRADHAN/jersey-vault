@@ -23,9 +23,9 @@ export interface Coupon {
 }
 
 export const COUPONS: Coupon[] = [
-  { code: "JERSEY100", label: "Flat ₹100 off", flat: 100, minSubtotal: 0 },
-  { code: "FIT200", label: "Flat ₹200 off above ₹2,000", flat: 200, minSubtotal: 2000 },
-  { code: "SQUAD500", label: "Flat ₹500 off above ₹6,000", flat: 500, minSubtotal: 6000 },
+  // { code: "JERSEY100", label: "Flat ₹100 off", flat: 100, minSubtotal: 0 },
+  // { code: "FIT200", label: "Flat ₹200 off above ₹2,000", flat: 200, minSubtotal: 2000 },
+  // { code: "SQUAD500", label: "Flat ₹500 off above ₹6,000", flat: 500, minSubtotal: 6000 },
 ];
 
 export const GST_RATE = 0.05;
@@ -317,7 +317,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const emailKey = u.email.toLowerCase();
         setAddresses(read<Address[]>(`${KEYS.addresses}_${emailKey}`, []));
         setOrders(read<Order[]>(`${KEYS.orders}_${emailKey}`, []));
-        toast.success(`Welcome to Jersey Fit, ${u.name.split(" ")[0]}!`);
+        toast.success(`Welcome to Jersifit, ${u.name.split(" ")[0]}!`);
         return null;
       }
     } catch (err: any) {
@@ -337,7 +337,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const emailKey = u.email.toLowerCase();
     setAddresses(read<Address[]>(`${KEYS.addresses}_${emailKey}`, []));
     setOrders(read<Order[]>(`${KEYS.orders}_${emailKey}`, []));
-    toast.success(`Welcome to Jersey Fit, ${u.name.split(" ")[0]}!`);
+    toast.success(`Welcome to Jersifit, ${u.name.split(" ")[0]}!`);
     return null;
   };
 

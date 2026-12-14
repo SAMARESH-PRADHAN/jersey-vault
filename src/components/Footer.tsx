@@ -13,7 +13,7 @@ export function Footer() {
     <footer className="mt-24 border-t border-border bg-surface/40">
       <div className="shell grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-                    <img src="/Logo.svg" alt="Jersey Fit" className="h-60 w-auto object-contain" />
+                    <img src="/Logo.svg" alt="Jersifit" className="h-60 w-auto object-contain" />
           <p className="mt-3 text-sm text-muted-foreground">
             Custom sports jerseys printed in-house. Squad kits, club kits and one-off pieces — made in India, shipped everywhere.
           </p>
@@ -53,9 +53,9 @@ export function Footer() {
         <div>
           <h3 className="text-sm tracking-widest">Get in touch</h3>
           <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
-            <li className="flex gap-2"><Phone className="h-4 w-4 shrink-0 text-lime" /> +91 98765 43210</li>
-            <li className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-accent" /> hello@jerseyfit.in</li>
-            <li className="flex gap-2"><MapPin className="h-4 w-4 shrink-0 text-primary" /> Plot 42, Textile Park, Tirupur, TN 641604</li>
+            <li className="flex gap-2"><Phone className="h-4 w-4 shrink-0 text-lime" /> +91 97776 24205</li>
+            <li className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-accent" />jersifitofficials@gmail.com</li>
+            <li className="flex gap-2"><MapPin className="h-4 w-4 shrink-0 text-primary" />Bhubaneswar, Odisha, 751016</li>
           </ul>
         </div>
       </div>
@@ -99,7 +99,7 @@ export function Footer() {
       </div>
 
       <p className="text-sm leading-7 text-white/65">
-        <span className="font-bold text-white">Jersey Fit</span> is a
+        <span className="font-bold text-white">Jersifit</span> is a
         specialised sportswear brand owned and operated by{" "}
         <a
           href={PARENT.website}
@@ -110,7 +110,7 @@ export function Footer() {
           {PARENT.name}
         </a>
         . Our parent company provides the business backing and support behind
-        the Jersey Fit brand.
+        the Jersifit brand.
       </p>
     </div>
 
@@ -130,7 +130,7 @@ export function Footer() {
 </div>
 
       <div className="border-t border-border py-5 text-center text-xs text-muted-foreground">
-      © {new Date().getFullYear()} Jersey Fit, a brand of Arrheniux Enterprises. All rights reserved.
+      © {new Date().getFullYear()} Jersifit, a brand of Arrheniux Enterprises. All rights reserved.
       </div>
     </footer>
   );

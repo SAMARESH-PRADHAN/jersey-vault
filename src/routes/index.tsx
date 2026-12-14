@@ -17,9 +17,9 @@ import hero from "@/assets/hero-1.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Jersey Fit — Custom Sports Jerseys Printed In-House" },
+      { title: "Jersifit — Custom Sports Jerseys Printed In-House" },
       { name: "description", content: "Design and order custom sports jerseys: all over print, front print and back print. Bulk squad kits, 72-hour dispatch across India." },
-      { property: "og:title", content: "Jersey Fit — Custom Sports Jerseys" },
+      { property: "og:title", content: "Jersifit — Custom Sports Jerseys" },
       { property: "og:description", content: "Sublimation and DTF printed jerseys for clubs, schools and squads." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -128,19 +128,19 @@ function Home() {
       {/* JERSEY FIT TOP WEAR */}
       <section className="border-y border-border bg-surface/40 py-16">
         <div className="shell">
-          <SectionTitle kicker="Exclusive Ready-to-Wear" title="Jersey Fit Top Wear" sub="Everyday athletic performance tops and classic polos. Maximum 3 pieces per order." />
+          <SectionTitle kicker="Exclusive Ready-to-Wear" title="Jersifit Top Wear" sub="Everyday athletic performance tops and classic polos. Maximum 3 pieces per order." />
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {topWearProducts.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
           <div className="mt-10 text-center">
-            <Link to="/shop" search={{ category: "top-wear" }}><Button size="lg" variant="lime">View All Jersey Fit Top Wear →</Button></Link>
+            <Link to="/shop" search={{ category: "top-wear" }}><Button size="lg" variant="lime">View All Jersifit Top Wear →</Button></Link>
           </div>
         </div>
       </section>
 
       {/* NEW ARRIVALS */}
       <section className="shell py-16">
-          <SectionTitle kicker="New Arrivals" title="Fresh off the press" sub="The four newest pieces in the Jersey Fit locker — premium custom-ready fabrics, dispatched fast." />
+          <SectionTitle kicker="New Arrivals" title="Fresh off the press" sub="The four newest pieces in the Jersifit locker — premium custom-ready fabrics, dispatched fast." />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {newArrivals.map((p) => <ProductCard key={p.id} product={p} />)}
         </div>
@@ -161,7 +161,7 @@ function Home() {
               Born in Tirupur.<br /><span className="text-gradient">Worn across India.</span>
             </h2>
             <p className="mt-5 text-sm text-muted-foreground sm:text-base">
-              Jersey Fit started in 2016 with a single sublimation press in Tirupur — India's knitwear capital.
+              Jersifit started in 2016 with a single sublimation press in Tirupur — India's knitwear capital.
               Today an 18,000 sq ft in-house floor prints, stitches and ships squad kits for more than 1,400
               clubs, academies and corporate leagues across the country.
             </p>
@@ -203,7 +203,7 @@ function Home() {
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <motion.div className="relative col-span-2 overflow-hidden rounded-2xl border border-border transition-all duration-300 hover:border-lime/50 hover:glow"
               initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-              <img src={hero} alt="Jersey Fit sublimation floor in Tirupur" loading="lazy" width={1024} height={768}
+              <img src={hero} alt="Jersifit sublimation floor in Tirupur" loading="lazy" width={1024} height={768}
                 className="aspect-16/10 w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-transparent" />
               <span className="absolute bottom-3 left-3 rounded-full border border-border bg-background/60 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest backdrop-blur-md">
@@ -263,7 +263,7 @@ function Home() {
           </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             {[hero, j2, j1].map((src, i) => (
-              <img key={i} src={src} alt="Inside the Jersey Fit factory" loading="lazy" width={1024} height={768}
+              <img key={i} src={src} alt="Inside the Jersifit factory" loading="lazy" width={1024} height={768}
                 className="aspect-video w-full rounded-2xl border border-border object-cover" />
             ))}
           </div>
@@ -272,7 +272,7 @@ function Home() {
 
       {/* CUSTOMERS */}
       <section className="shell py-16">
-        <SectionTitle kicker="Our Customers" title="Clubs that wear Jersey Fit" />
+        <SectionTitle kicker="Our Customers" title="Clubs that wear Jersifit" />
         <div className="flex flex-wrap justify-center gap-3">
           {CLUBS.map((c) => (
             <span key={c} className="rounded-full border border-border bg-surface/60 px-5 py-2.5 text-sm font-extrabold uppercase tracking-wide text-muted-foreground">

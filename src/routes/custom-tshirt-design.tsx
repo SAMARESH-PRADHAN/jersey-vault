@@ -21,13 +21,13 @@ import { optimizeAndUploadImage } from "@/lib/image-upload";
 export const Route = createFileRoute("/custom-tshirt-design")({
   head: () => ({
     meta: [
-      { title: "Custom T-Shirt Design — Upload Your Own Design | Jersey Fit" },
+      { title: "Custom T-Shirt Design — Upload Your Own Design | Jersifit" },
       {
         name: "description",
         content:
           "Upload your own design and get it printed on a jersey: front print, front & back print or all over print. Live pricing, sizes and bulk quantities.",
       },
-      { property: "og:title", content: "Custom T-Shirt Design — Jersey Fit" },
+      { property: "og:title", content: "Custom T-Shirt Design — Jersifit" },
       { property: "og:description", content: "Upload your design, pick a print style and order." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
