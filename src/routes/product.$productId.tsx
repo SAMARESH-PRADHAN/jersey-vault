@@ -62,10 +62,15 @@ export const Route = createFileRoute("/product/$productId")({
 type Tab = "wash" | "overview" | "design";
 
 function ProductDetail() {
-  const { product } = Route.useLoaderData();
+  const { product: loaderProduct } = Route.useLoaderData();
   const allProducts = useLiveProducts(PRODUCTS);
-  const { user, openAuth, addToCart, productReviews } = useApp();
+  const { user, openAuth, addToCart, productReviews, getEffectivePrice } = useApp();
   const navigate = useNavigate();
+
+  const product = useMemo(() => {
+    const liveMatch = allProducts.find((p) => p.id === loaderProduct.id) ?? loaderProduct;
+    return { ...liveMatch, price: getEffectivePrice(liveMatch) };
+  }, [allProducts, loaderProduct, getEffectivePrice]);
 
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
