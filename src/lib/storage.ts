@@ -14,6 +14,7 @@ export const KEYS = {
   addresses: "jf_addresses",
   orders: "jf_orders",
   reviews: "jf_reviews",
+   referralToken: "jf_referral_token",
 } as const;
 
 export function read<T>(key: string, fallback: T): T {
@@ -45,3 +46,36 @@ export const inr = (n: number) =>
 
 export const uid = (prefix = "id") =>
   `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+
+
+const REF_COOKIE = "jf_ref";
+
+export function getStoredReferralToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    // Clean up any legacy 30-day localStorage/cookie value so normal tabs stay unaffected
+    window.localStorage.removeItem(KEYS.referralToken);
+    document.cookie = `${REF_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+
+    return window.sessionStorage.getItem(KEYS.referralToken);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredReferralToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(KEYS.referralToken);
+    document.cookie = `${REF_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+
+    if (token) {
+      window.sessionStorage.setItem(KEYS.referralToken, token);
+    } else {
+      window.sessionStorage.removeItem(KEYS.referralToken);
+    }
+  } catch {
+    /* ignore */
+  }
+}

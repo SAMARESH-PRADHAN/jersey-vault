@@ -7,9 +7,18 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { openRazorpay, type RazorpayCheckoutSession } from "@/lib/razorpay";
-import { KEYS, read, uid, write } from "@/lib/storage";
+import {
+  getStoredReferralToken,
+  KEYS,
+  read,
+  setStoredReferralToken,
+  uid,
+  write,
+} from "@/lib/storage";
+import type { Product } from "@/types";
 // import { SEED_REVIEWS, PRODUCTS } from "@/data/products";
 import { callBackendApi, resolveMediaUrl } from "@/lib/api-client";
 import type { Address, CartItem, Order, Review, User } from "@/types";
@@ -72,6 +81,10 @@ interface AppState {
   reviews: Review[];
   addReview: (r: Omit<Review, "id" | "date">, orderId?: string) => Promise<void>;
   productReviews: (productId: string) => Review[];
+
+  referralToken: string | null;
+  agentPrices: Record<string, number>;
+  getEffectivePrice: (product: Pick<Product, "id" | "price">) => number;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -86,6 +99,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authRedirect, setAuthRedirect] = useState<string | null>(null);
+    const [referralToken, setReferralToken] = useState<string | null>(null);
+  const [agentPrices, setAgentPrices] = useState<Record<string, number>>({});
+  const [serverTotals, setServerTotals] = useState<{
+    subtotal: number;
+    discount: number;
+    gst: number;
+    total: number;
+  } | null>(null);
 
   const loadReviews = useCallback(async () => {
     try {
@@ -145,7 +166,62 @@ export function AppProvider({ children }: { children: ReactNode }) {
         .catch(() => {});
     }
   }, []);
+    const locationSearch = useRouterState({ select: (s) => s.location.searchStr });
 
+  // Capture ?ref=TOKEN from URL or restore tab-session referral token, then validate with backend
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const urlParams = new URLSearchParams(locationSearch || window.location.search);
+    const refParam = urlParams.get("ref")?.trim();
+
+    if (refParam === "none" || refParam === "clear") {
+      setStoredReferralToken(null);
+      setReferralToken(null);
+      setAgentPrices({});
+      return;
+    }
+
+    const candidate = refParam || getStoredReferralToken();
+    if (!candidate) {
+      setReferralToken(null);
+      setAgentPrices({});
+      return;
+    }
+
+    let cancelled = false;
+    callBackendApi<{
+      valid: boolean;
+      agent: { id: string; agentCode: string; fullName: string; referralToken: string } | null;
+      prices: Record<string, number>;
+    }>("storefront.resolveReferral", { token: candidate })
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.valid && res.agent?.referralToken) {
+          setStoredReferralToken(res.agent.referralToken);
+          setReferralToken(res.agent.referralToken);
+          setAgentPrices(res.prices || {});
+        } else {
+          setStoredReferralToken(null);
+          setReferralToken(null);
+          setAgentPrices({});
+        }
+      })
+      .catch(() => {
+        // Keep existing session token on transient network error
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [locationSearch]);
+
+  const getEffectivePrice = useCallback(
+    (product: Pick<Product, "id" | "price">) => {
+      const custom = agentPrices[product.id];
+      return typeof custom === "number" && custom >= product.price ? custom : product.price;
+    },
+    [agentPrices],
+  );
   const refreshOrders = useCallback(
     async (opts?: { force?: boolean }) => {
       if (!user?.email) return;
@@ -434,6 +510,108 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const closeAuth = () => setAuthOpen(false);
 
   /* ---------------- cart ---------------- */
+  const mapCartToRpc = useCallback(
+    (items: CartItem[]) =>
+      items.map((i) => {
+        const sizeBreakdown = (i.sizes || []).map(({ size, qty }) => {
+          const sizeRows = (i.rows || []).filter((r) => r.size === size);
+          return {
+            size,
+            qty,
+            names: sizeRows.filter((r) => r.name).map((r) => r.name),
+            numbers: sizeRows.filter((r) => r.number).map((r) => r.number),
+          };
+        });
+
+        return {
+          productId: i.productId,
+          quantity: i.totalQty,
+          size:
+            sizeBreakdown.length > 1
+              ? "Mixed"
+              : (sizeBreakdown[0]?.size ?? i.sizes?.[0]?.size ?? "M"),
+          printType: i.printType,
+          addOns: i.printCategories || [],
+          names: i.rows?.filter((r) => r.name).map((r) => r.name) || [],
+          numbers: i.rows?.filter((r) => r.number).map((r) => r.number) || [],
+          note: i.note || "",
+          logoFileUrl: i.logo || undefined,
+          rosterFileUrl: i.rosterFile?.dataUrl || undefined,
+          rosterFileName: i.rosterName || undefined,
+          sizeBreakdown,
+        };
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!ready) return;
+    write(KEYS.cart, cart);
+  }, [ready, cart]);
+
+  useEffect(() => {
+    if (!ready || cart.length === 0) {
+      setServerTotals(null);
+      return;
+    }
+    let cancelled = false;
+    callBackendApi<any>("storefront.priceCart", {
+      cart: mapCartToRpc(cart),
+      couponCode: coupon?.code || undefined,
+      referralToken: referralToken || undefined,
+    })
+      .then((res) => {
+        if (cancelled || !res) return;
+        setServerTotals({
+          subtotal: Number(res.subtotal) || 0,
+          discount: (Number(res.totalTierDiscount) || 0) + (Number(res.couponDiscount) || 0),
+          gst: Number(res.gst) || 0,
+          total: Number(res.total) || 0,
+        });
+        if (Array.isArray(res.items)) {
+          setCart((prev) => {
+            let changed = false;
+            const next = prev.map((ci, idx) => {
+              const srv = res.items[idx];
+              if (!srv || srv.productId !== ci.productId) return ci;
+              const nextUnit = Number(srv.unitPrice) + Number(srv.printChargePerItem || 0);
+              const nextLine = Number(srv.itemTotal);
+              const nextSub = Number(srv.baseTotal);
+              const nextDiscAmt = Number(srv.discountAmount);
+              const nextDiscPct = Number(srv.discountPct);
+              const nextPrint = Number(srv.totalPrintCharge);
+              const nextPerPc = ci.totalQty ? Math.round(nextLine / ci.totalQty) : 0;
+              if (
+                ci.unitPrice === nextUnit &&
+                ci.lineTotal === nextLine &&
+                ci.productSubtotal === nextSub
+              ) {
+                return ci;
+              }
+              changed = true;
+              return {
+                ...ci,
+                unitPrice: nextUnit,
+                lineTotal: nextLine,
+                productSubtotal: nextSub,
+                discountAmount: nextDiscAmt,
+                discountPct: nextDiscPct,
+                printTotal: nextPrint,
+                perPiece: nextPerPc,
+              };
+            });
+            return changed ? next : prev;
+          });
+        }
+      })
+      .catch(() => {
+        /* keep local estimate if offline */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, cart.length, coupon?.code, referralToken, JSON.stringify(cart.map((c) => `${c.id}:${c.totalQty}:${c.printType}`)), mapCartToRpc]);
+
   const addToCart = (item: CartItem) => {
     setCart((c) => [...c, item]);
     toast.success("Added to cart", { description: `${item.name} · ${item.totalQty} pcs` });
@@ -446,13 +624,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const subtotal = cart.reduce((s, i) => s + i.lineTotal, 0);
   const discount = coupon && subtotal >= coupon.minSubtotal ? Math.min(coupon.flat, subtotal) : 0;
-  const gst = (subtotal - discount) * GST_RATE;
-  const totals = {
-    subtotal,
-    discount,
-    gst,
-    total: subtotal - discount + gst,
-  };
+  const gst = Math.round((subtotal - discount) * GST_RATE);
+  const totals = serverTotals
+    ? {
+        subtotal: serverTotals.subtotal,
+        discount: serverTotals.discount,
+        gst: serverTotals.gst,
+        total: serverTotals.total,
+      }
+    : {
+        subtotal,
+        discount,
+        gst,
+        total: subtotal - discount + gst,
+      };
 
   const applyCoupon = async (code: string) => {
     const cleanCode = code.trim().toUpperCase();
@@ -596,8 +781,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             company: address.company || undefined,
             gstin: address.gstin || undefined,
           },
-          payMode,
+                  payMode,
           couponCode: coupon?.code || undefined,
+          referralToken: referralToken || undefined,
         },
       );
 
@@ -738,9 +924,12 @@ void refreshOrders({ force: true });
       reviews,
       addReview,
       productReviews,
+            referralToken,
+      agentPrices,
+      getEffectivePrice,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, user, authOpen, authRedirect, cart, coupon, addresses, orders, reviews, refreshOrders],
+       [ready, user, authOpen, authRedirect, cart, coupon, addresses, orders, reviews, refreshOrders, referralToken, agentPrices, getEffectivePrice, serverTotals],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -7,14 +7,15 @@ import { useApp } from "@/store/app";
 import { usePricingConfig } from "@/hooks/use-pricing-config";
 
 export function ProductCard({ product }: { product: Product }) {
-    const off = Math.round(((product.mrp - product.price) / product.mrp) * 100);
+  const { productReviews, getEffectivePrice } = useApp();
+  const displayPrice = getEffectivePrice(product);
+  const off = Math.max(0, Math.round(((product.mrp - displayPrice) / product.mrp) * 100));
   const config = usePricingConfig(product);
 
-  const { productReviews } = useApp();
-const reviews = productReviews(product.id);
-const avg = reviews.length
-  ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length
-  : 0;
+  const reviews = productReviews(product.id);
+  const avg = reviews.length
+    ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length
+    : 0;
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.4 }}>
@@ -52,7 +53,7 @@ const avg = reviews.length
             <span className="text-xs text-muted-foreground">{product.rating.toFixed(1)}</span>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="display text-xl text-gradient">{inr(product.price)}</span>
+            <span className="display text-xl text-gradient">{inr(displayPrice)}</span>
             <span className="text-xs text-muted-foreground line-through">{inr(product.mrp)}</span>
           </div>
           <span className="mt-2 inline-flex rounded-full border border-border bg-surface/60 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
